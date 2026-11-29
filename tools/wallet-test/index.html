@@ -227,7 +227,7 @@ $('logout').addEventListener('click', async () => {
 });
 $('refresh').addEventListener('click', async () => { try { await refreshAll(); status('تم تحديث الأرصدة والحجوزات.'); } catch(e) { status(e.message,true); } });
 $('refreshHistory').addEventListener('click', async () => { try { await refreshTransactions(); } catch(e) { status(e.message,true); } });
-$('refreshHistory').addEventListener('click', async () => { try { await refreshTransactions(); } catch(e) { status(e.message,true); } });
+
 $('wallet').addEventListener('change',updateServiceOptions);
 $('reserve').addEventListener('click', async () => {
   try {
