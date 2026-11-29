@@ -234,7 +234,7 @@ async function sendLastRequest() {
   if (!lastRequest) return;
   const {data,error} = await supabase.rpc(lastRequest.name,lastRequest.args);
   if (error) {
-    result('فشل '+lastRequest.label+': '+error.message, true);
+    result('تعذر '+lastRequest.label+': '+safeRpcError(error), true);
     return;
   }
   result('نجاح '+lastRequest.label+'\nمعرّف العملية: '+data+'\nتم استخدام المفتاح نفسه: '+lastRequest.args.p_idempotency_key);
