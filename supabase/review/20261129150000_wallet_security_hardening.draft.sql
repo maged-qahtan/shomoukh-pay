@@ -1,8 +1,8 @@
 -- REVIEW DRAFT ONLY — DO NOT APPLY.
 -- Prepared from the live definitions/ACL snapshot on 2026-11-29.
 -- Requires security review and a separately approved deployment plan.
--- No wallet_transactions CHECK constraint is added: voucher flows may use vch: keys.
--- This draft rejects vch: keys only in wallet reservation/finalization routines.
+-- Reject vch: idempotency keys case-insensitively inside both wallet routines.
+-- Deliberately do not add a CHECK constraint to wallet_transactions.
 
 CREATE OR REPLACE FUNCTION private.reserve_funds(p_wallet_id uuid, p_service_id uuid, p_amount numeric, p_idempotency_key text)
  RETURNS uuid
@@ -18,13 +18,13 @@ declare
   v_txn_id uuid;
   v_hash text;
 begin
+  if v_user_id is null then
+    raise exception 'authentication required' using errcode = '28000';
+  end if;
   if p_idempotency_key is not null
      and pg_catalog.lower(pg_catalog.left(p_idempotency_key, 4)) = 'vch:' then
     raise exception 'voucher idempotency keys are not accepted by wallet reservations'
       using errcode = '22023';
-  end if;
-  if v_user_id is null then
-    raise exception 'authentication required' using errcode = '28000';
   end if;
   if p_amount is null or p_amount <= 0 or p_amount <> round(p_amount, 2) then
     raise exception 'amount must be positive with at most 2 decimals' using errcode = '22023';
@@ -96,12 +96,12 @@ declare
   v_txn_id uuid;
   v_hash text;
 begin
+  if v_user_id is null then raise exception 'authentication required' using errcode = '28000'; end if;
   if p_idempotency_key is not null
      and pg_catalog.lower(pg_catalog.left(p_idempotency_key, 4)) = 'vch:' then
     raise exception 'voucher idempotency keys are not accepted by wallet reservations'
       using errcode = '22023';
   end if;
-  if v_user_id is null then raise exception 'authentication required' using errcode = '28000'; end if;
   if p_action not in ('capture', 'release') then raise exception 'action must be capture or release' using errcode = '22023'; end if;
   if p_idempotency_key is null or length(p_idempotency_key) not between 8 and 200 then
     raise exception 'invalid idempotency key' using errcode = '22023';
@@ -152,20 +152,21 @@ AS $function$
   select private.finalize_reservation(p_reservation_id, p_action, p_idempotency_key);
 $function$
 
--- Internal functions: authenticated only; never PUBLIC or anon.
+-- Internal routines: revoke inherited/public execution; retain authenticated
+-- execution required by the SECURITY INVOKER public wrappers.
 REVOKE ALL ON FUNCTION private.reserve_funds(uuid, uuid, numeric, text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION private.reserve_funds(uuid, uuid, numeric, text) TO authenticated;
 REVOKE ALL ON FUNCTION private.finalize_reservation(uuid, text, text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION private.finalize_reservation(uuid, text, text) TO authenticated;
 
--- Public API wrappers: authenticated only; SECURITY INVOKER.
+-- Public wrappers remain SECURITY INVOKER and callable by authenticated users only.
 REVOKE ALL ON FUNCTION public.wallet_reserve(uuid, uuid, numeric, text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.wallet_reserve(uuid, uuid, numeric, text) TO authenticated;
 REVOKE ALL ON FUNCTION public.wallet_finalize_reservation(uuid, text, text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.wallet_finalize_reservation(uuid, text, text) TO authenticated;
 
--- Client access: read-only authenticated; no anon table privileges.
--- Existing RLS policies remain in place and continue to enforce row ownership/active rows.
+-- Remove anon and broad authenticated table ACLs; restore SELECT only.
+-- Existing RLS policies remain responsible for row-level access.
 REVOKE ALL PRIVILEGES ON TABLE public.wallets, public.wallet_transactions,
   public.deposit_channels, public.deposit_requests, public.services FROM anon;
 REVOKE ALL PRIVILEGES ON TABLE public.wallets, public.wallet_transactions,
