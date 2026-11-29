@@ -26,7 +26,7 @@ The database registry version is `20261129001815`; the old repository filename w
 
 ### step2_test_funding_and_reversal
 
-The database registry version is `20261129010013`; the old repository filename was `20261129120000_step2_test_funding_and_reversal.sql`. The canonical file mirrors the database's recorded SQL. This is operator-only test code, but it hardcodes user ID `125384ca-9364-4ebf-9bbe-0916fa7d4c95` and a fixed 100.00 credit. Do not invoke it or use it as a funding workflow. Its presence here is historical reconciliation only.
+The database registry version is `20261129010013`; the old repository filename was `20261129120000_step2_test_funding_and_reversal.sql`. The canonical file mirrors the database's recorded SQL. This is operator-only test code, but it hardcodes a fixed account identifier documented in the historical migration and a fixed 100.00 credit. Do not invoke it or use it as a funding workflow. Its presence here is historical reconciliation only.
 
 ### browser_wallet_test_rpc
 
