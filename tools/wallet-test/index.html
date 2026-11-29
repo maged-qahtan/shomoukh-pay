@@ -204,7 +204,8 @@ function safeRpcError(error) {
 
     if (
       diagnostic.includes('voucher idempotency keys are not accepted') ||
-      diagnostic.includes('vch:') && diagnostic.includes('voucher')
+      diagnostic.includes('reserved idempotency key prefix') ||
+      (diagnostic.includes('vch:') && diagnostic.includes('idempotency prefix is reserved'))
     ) {
       return 'هذا المفتاح مخصص لعمليات القسائم، ولا يمكن استخدامه في عمليات المحفظة.';
     }
