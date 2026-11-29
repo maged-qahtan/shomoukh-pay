@@ -20,7 +20,7 @@ button.secondary{background:#e8eef8;color:#183b70}button:disabled{opacity:.5;cur
 .balance{display:flex;justify-content:space-between;padding:3px 0}
 #status,#result{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.9rem}
 #status{color:#42516a}#result{background:#f3f6fb;padding:10px;border-radius:8px;min-height:45px}
-.ok{color:#137447}.err{color:#b42318}.warning{background:#fff8e7;border:1px solid #f0d48a;padding:10px;border-radius:8px}
+.ok{color:#137447}.err{color:#b42318}.warning{background:#fff8e7;border:1px solid #f0d48a;padding:10px;border-radius:8px}\n.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:680px;font-size:.88rem}th,td{padding:9px 8px;border-bottom:1px solid #e6eaf0;text-align:right;vertical-align:top}th{background:#f3f6fb;white-space:nowrap}.key-cell{max-width:190px;overflow-wrap:anywhere} .empty{padding:14px;color:#667085;text-align:center}
 small{color:#667085}
 @media(max-width:520px){body{padding:12px}.cards{grid-template-columns:1fr}}
 </style>
@@ -64,7 +64,7 @@ small{color:#667085}
 </section>
 
 <section>
-<h2>4) تسوية حجز أو إرجاعه</h2>
+<h2>5) تسوية حجز أو إرجاعه</h2>
 <label for="reservation">الحجز المفتوح</label>
 <select id="reservation" disabled></select>
 <div class="grid">
@@ -74,7 +74,7 @@ small{color:#667085}
 </section>
 
 <section>
-<h2>5) اختبار منع التكرار</h2>
+<h2>6) اختبار منع التكرار</h2>
 <p class="muted">بعد تنفيذ أي عملية، اضغط إعادة إرسال نفس الطلب. ستُعاد نفس معاملات RPC ومفتاح idempotency_key حرفياً. لا تنشئ طلباً جديداً عند إعادة الإرسال.</p>
 <button id="retry" class="secondary" disabled>إعادة إرسال آخر طلب بنفس المفتاح</button>
 <p id="lastKey" class="muted">لا يوجد طلب بعد.</p>
@@ -108,7 +108,7 @@ const result = (message, isError=false) => {
 const uuid = () => crypto.randomUUID();
 const money = (v) => Number(v ?? 0).toFixed(2);
 function setEnabled(on) {
-  ['logout','refresh','wallet','service','reserve','reservation','capture','release'].forEach(id => $(id).disabled = !on);
+  ['logout','refresh','refreshHistory','wallet','service','reserve','reservation','capture','release'].forEach(id => $(id).disabled = !on);
 }
 function selectedWallet() { return wallets.find(w => w.id === $('wallet').value); }
 function updateServiceOptions() {
@@ -184,12 +184,12 @@ $('login').addEventListener('click', async () => {
 });
 $('logout').addEventListener('click', async () => {
   if (supabase) await supabase.auth.signOut();
-  currentUser=null; wallets=[]; services=[]; lastRequest=null;
+  currentUser=null; wallets=[]; services=[]; lastRequest=null;\n  $('historyRows').replaceChildren(); const emptyRow=document.createElement('tr'); const emptyCell=document.createElement('td'); emptyCell.colSpan=6; emptyCell.className='empty'; emptyCell.textContent='سجّل الدخول لعرض السجل.'; emptyRow.append(emptyCell); $('historyRows').append(emptyRow); $('historyStatus').textContent='';
   setEnabled(false); $('login').disabled=false; $('retry').disabled=true;
   $('oldAvail').textContent=$('oldHeld').textContent=$('newAvail').textContent=$('newHeld').textContent='—';
   $('lastKey').textContent='لا يوجد طلب بعد.'; result('تم تسجيل الخروج.'); status('تم تسجيل الخروج.');
 });
-$('refresh').addEventListener('click', async () => { try { await refreshAll(); status('تم تحديث الأرصدة والحجوزات.'); } catch(e) { status(e.message,true); } });
+$('refresh').addEventListener('click', async () => { try { await refreshAll(); status('تم تحديث الأرصدة والحجوزات.'); } catch(e) { status(e.message,true); } });\n$('refreshHistory').addEventListener('click', async () => { try { await refreshTransactions(); } catch(e) { status(e.message,true); } });
 $('wallet').addEventListener('change',updateServiceOptions);
 $('reserve').addEventListener('click', async () => {
   try {
