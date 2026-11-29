@@ -22,6 +22,17 @@ The restored historical SQL creates `wallets`, `deposit_channels`, `deposit_requ
 
 ### service_currency_reserve
 
+### Decision: retain the legacy reserve-function signature for now
+
+**Decision: keep the legacy three-argument overload in place; do not drop it from this restored historical migration.** The legacy signature is `private.reserve_funds(uuid, numeric, text)`, created by the initial wallet-core migration. The service-currency migration introduces the four-argument overload `private.reserve_funds(uuid, uuid, numeric, text)` (including the service identifier).
+
+The restored `20261129001815_service_currency_reserve.sql` explicitly revokes execution from `PUBLIC`, `anon`, and `authenticated` on the legacy three-argument signature, and grants `authenticated` execution on the four-argument signature. The repeated revoke of the legacy signature is redundant, but it is part of the restored registry statement and is intentionally left unchanged. A revoke is not a function drop: the legacy definition remains in the historical schema while ordinary client execution is withdrawn by the recorded ACL statements. This documentation does not claim that every effective privilege path, owner privilege, role membership, or dependency has been verified in the live database.
+
+This is the safer review decision because repository SQL alone cannot establish whether other database objects, scheduled jobs, external callers, or operational tooling still depend on the old overload, nor can it establish the complete live dependency and privilege state. **If removal is later approved, perform it only in a separate, explicitly approved migration** after inspecting PostgreSQL dependency metadata and all relevant function/table/schema privileges and role memberships in the exact target environment; identify and migrate any callers; test the replacement path in isolation; and prepare a verified rollback plan. Until those checks and a separate approval are complete, retain the legacy definition with its existing revoke statements.
+
+The canonical restored migration file is intentionally not edited, rewritten, or replayed as part of this documentation change. No database inspection or mutation is performed by this commit.
+
+
 The database registry version is `20261129001815`; the old repository filename was `20261129090000_service_currency_reserve.sql`. The canonical file now mirrors the registered statement text. The old repository file additionally drops the superseded three-argument function; the registered SQL snapshot does not contain that DROP. This is a material drift and is intentionally not silently merged into the historical migration. The live database also has ACL state that does not simply follow from this recorded SQL snapshot; see live-state notes below.
 
 ### step2_test_funding_and_reversal
