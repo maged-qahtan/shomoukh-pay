@@ -6,7 +6,7 @@ Region: `ap-south-1`
 
 ## Layout
 
-- `supabase/migrations/20261128193631_initial_wallet_core.sql`: initial wallet schema and reserve/finalize RPCs.
+- `supabase/migrations/20261129001259_initial_wallet_core.sql`: initial wallet schema and reserve/finalize RPCs.
 - `supabase/migrations/20261129090000_service_currency_reserve.sql`: binds reserve requests to a service and checks wallet, service wallet currency, and settlement currency equality.
 - `supabase/tests/wallets_full_cycle_test.sql`: rollback-only full-cycle test for both currencies.
 
@@ -35,3 +35,8 @@ The test simulates deposit approval using SQL Editor privileges and records matc
 - Do not grant clients direct INSERT/UPDATE/DELETE access to wallet balances or ledger tables.
 - The wallet RPC functions use `SECURITY DEFINER`, a fixed empty search path, and explicit user ownership checks.
 - This step contains no UI, payment provider, hotspot, or parcel integrations.
+
+
+## Migration reconciliation and security review
+
+A review-only branch restores migration files to the versions recorded in the database registry and documents the historical drift and security recommendations. See [supabase/docs/migration-history-and-security-review.md](supabase/docs/migration-history-and-security-review.md). The browser wallet RPC SQL is kept under `supabase/review/` because its timestamp is not present in the migration registry; live wrapper functions do exist, so registry absence alone does not prove it was never applied. The security-hardening SQL is a draft only and must not be applied without review and approval.
