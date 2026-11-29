@@ -19,6 +19,10 @@ Open `http://localhost:8000/tools/wallet-test/` in a browser.
 3. Sign in with the dedicated Auth test user's email and password.
 4. The page reads only the signed-in user's wallets and active services. RLS filters wallet rows by `auth.uid()`.
 
+## Read-only transaction history
+
+After signing in, the page also displays the latest 100 rows from `public.wallet_transactions`, newest first. It shows currency, operation, amount, status, `idempotency_key` (when present), and timestamp. The query explicitly filters to the signed-in user's `user_id` and is additionally restricted by the table's existing RLS SELECT policy (`auth.uid() = user_id`). The history section only performs SELECT requests; its refresh button only reloads the list. It adds no database objects, grants, policies, or write paths.
+
 ## Test flow
 
 - Confirm both `YER_OLD` and `YER_NEW` balances.
