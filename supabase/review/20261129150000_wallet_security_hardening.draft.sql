@@ -81,7 +81,7 @@ begin
   ) returning id into v_txn_id;
   return v_txn_id;
 end;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION private.finalize_reservation(p_reservation_id uuid, p_action text, p_idempotency_key text)
  RETURNS uuid
@@ -132,7 +132,7 @@ begin
   returning id into v_txn_id;
   return v_txn_id;
 end;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.wallet_reserve(p_wallet_id uuid, p_service_id uuid, p_amount numeric, p_idempotency_key text)
  RETURNS uuid
@@ -141,7 +141,7 @@ CREATE OR REPLACE FUNCTION public.wallet_reserve(p_wallet_id uuid, p_service_id 
  SET search_path TO ''
 AS $function$
   select private.reserve_funds(p_wallet_id, p_service_id, p_amount, p_idempotency_key);
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.wallet_finalize_reservation(p_reservation_id uuid, p_action text, p_idempotency_key text)
  RETURNS uuid
@@ -150,7 +150,7 @@ CREATE OR REPLACE FUNCTION public.wallet_finalize_reservation(p_reservation_id u
  SET search_path TO ''
 AS $function$
   select private.finalize_reservation(p_reservation_id, p_action, p_idempotency_key);
-$function$
+$function$;
 
 -- Internal routines: revoke inherited/public execution; retain authenticated
 -- execution required by the SECURITY INVOKER public wrappers.
