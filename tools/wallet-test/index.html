@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shomoukh Pay — Wallet RPC Test</title>
+<style>
+:root{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#172033;background:#f5f7fb}
+body{max-width:900px;margin:0 auto;padding:22px}
+h1{font-size:1.45rem;margin:.2rem 0}.muted{color:#5e687b;font-size:.92rem}
+section{background:white;border:1px solid #dce2ec;border-radius:12px;padding:16px;margin:14px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+label{display:block;font-size:.9rem;font-weight:650;margin-bottom:5px}
+input,select,button{box-sizing:border-box;width:100%;padding:10px;border:1px solid #c8d1df;border-radius:8px;font:inherit;background:white}
+button{cursor:pointer;background:#183b70;color:white;border:0;font-weight:650;margin-top:8px}
+button.secondary{background:#e8eef8;color:#183b70}button:disabled{opacity:.5;cursor:not-allowed}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.wallet{border:1px solid #dce2ec;border-radius:10px;padding:12px}
+.wallet strong{display:block;font-size:1.1rem;margin-bottom:7px}
+.balance{display:flex;justify-content:space-between;padding:3px 0}
+#status,#result{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.9rem}
+#status{color:#42516a}#result{background:#f3f6fb;padding:10px;border-radius:8px;min-height:45px}
+.ok{color:#137447}.err{color:#b42318}.warning{background:#fff8e7;border:1px solid #f0d48a;padding:10px;border-radius:8px}
+small{color:#667085}
+@media(max-width:520px){body{padding:12px}.cards{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<h1>اختبار محافظ Shomoukh Pay</h1>
+<p class="muted">أداة اختبار للمستخدم المسجّل فقط. تستخدم Project URL وAnon/Publishable Key يقدمهما المشغّل وقت التشغيل. لا يوجد service_role ولا تعديل مباشر للجداول.</p>
+
+<section>
+<h2>1) الاتصال وتسجيل الدخول</h2>
+<div class="grid">
+<div><label for="url">Supabase Project URL</label><input id="url" value="https://abxehyrbqtcbpysthcek.supabase.co" autocomplete="url"></div>
+<div><label for="key">Anon / Publishable Key</label><input id="key" type="password" placeholder="الصق المفتاح العام هنا" autocomplete="off"></div>
+<div><label for="email">بريد مستخدم الاختبار</label><input id="email" type="email" placeholder="test@example.com" autocomplete="username"></div>
+<div><label for="password">كلمة المرور</label><input id="password" type="password" autocomplete="current-password"></div>
+</div>
+<div class="grid">
+<button id="login">اتصال وتسجيل دخول</button>
+<button id="logout" class="secondary" disabled>تسجيل خروج</button>
+</div>
+<p id="status">لم يتم الاتصال بعد.</p>
+</section>
+
+<section>
+<h2>2) أرصدة المستخدم</h2>
+<div class="cards">
+<div class="wallet"><strong>YER_OLD</strong><div class="balance"><span>متاح</span><b id="oldAvail">—</b></div><div class="balance"><span>معلّق</span><b id="oldHeld">—</b></div></div>
+<div class="wallet"><strong>YER_NEW</strong><div class="balance"><span>متاح</span><b id="newAvail">—</b></div><div class="balance"><span>معلّق</span><b id="newHeld">—</b></div></div>
+</div>
+<button id="refresh" class="secondary" disabled>تحديث الأرصدة والحجوزات</button>
+</section>
+
+<section>
+<h2>3) حجز رصيد</h2>
+<div class="grid">
+<div><label for="wallet">المحفظة</label><select id="wallet" disabled></select></div>
+<div><label for="service">الخدمة المطابقة للعملة</label><select id="service" disabled></select></div>
+<div><label for="amount">المبلغ</label><input id="amount" type="number" min="0.01" step="0.01" value="1"></div>
+</div>
+<button id="reserve" disabled>تنفيذ الحجز</button>
+</section>
+
+<section>
+<h2>4) تسوية حجز أو إرجاعه</h2>
+<label for="reservation">الحجز المفتوح</label>
+<select id="reservation" disabled></select>
+<div class="grid">
+<button id="capture" disabled>تسوية (Capture)</button>
+<button id="release" class="secondary" disabled>إرجاع (Release)</button>
+</div>
+</section>
+
+<section>
+<h2>5) اختبار منع التكرار</h2>
+<p class="muted">بعد تنفيذ أي عملية، اضغط إعادة إرسال نفس الطلب. ستُعاد نفس معاملات RPC ومفتاح idempotency_key حرفياً. لا تنشئ طلباً جديداً عند إعادة الإرسال.</p>
+<button id="retry" class="secondary" disabled>إعادة إرسال آخر طلب بنفس المفتاح</button>
+<p id="lastKey" class="muted">لا يوجد طلب بعد.</p>
+</section>
+
+<section>
+<h2>النتيجة</h2>
+<div id="result">ستظهر هنا نتيجة كل طلب ومعرّف العملية.</div>
+</section>
+
+<div class="warning"><b>تنبيه:</b> هذه أداة اختبار فقط. نفّذ الحجز على رصيد اختباري متاح، ثم اختبر Capture أو Release. لا تستخدم حساباً أو رصيداً إنتاجياً. لا تشارك كلمة المرور أو المفتاح العام في لقطات الشاشة. لا تضع service_role هنا مطلقاً.</div>
+
+<script type="module">
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.57.0';
+
+let supabase = null;
+let currentUser = null;
+let wallets = [];
+let services = [];
+let lastRequest = null;
+
+const $ = (id) => document.getElementById(id);
+const status = (message, isError=false) => {
+  $('status').textContent = message;
+  $('status').className = isError ? 'err' : 'ok';
+};
+const result = (message, isError=false) => {
+  $('result').textContent = message;
+  $('result').className = isError ? 'err' : '';
+};
+const uuid = () => crypto.randomUUID();
+const money = (v) => Number(v ?? 0).toFixed(2);
+function setEnabled(on) {
+  ['logout','refresh','wallet','service','reserve','reservation','capture','release'].forEach(id => $(id).disabled = !on);
+}
+function selectedWallet() { return wallets.find(w => w.id === $('wallet').value); }
+function updateServiceOptions() {
+  const w = selectedWallet();
+  const eligible = services.filter(s => w && s.wallet_currency === w.currency && s.settlement_currency === w.currency);
+  $('service').innerHTML = '';
+  for (const s of eligible) {
+    const o = document.createElement('option'); o.value = s.id; o.textContent = s.display_name + ' (' + s.code + ')'; $('service').append(o);
+  }
+  $('service').disabled = !currentUser || eligible.length === 0;
+  $('reserve').disabled = !currentUser || eligible.length === 0;
+}
+function updateWalletCards() {
+  for (const [currency, prefix] of [['YER_OLD','old'],['YER_NEW','new']]) {
+    const w = wallets.find(x => x.currency === currency);
+    $(prefix+'Avail').textContent = w ? money(w.available_balance) : 'غير موجودة';
+    $(prefix+'Held').textContent = w ? money(w.held_balance) : 'غير موجودة';
+  }
+}
+async function refreshAll() {
+  if (!supabase || !currentUser) return;
+  const [wr, sr, tr] = await Promise.all([
+    supabase.from('wallets').select('id,currency,available_balance,held_balance').order('currency'),
+    supabase.from('services').select('id,code,display_name,wallet_currency,settlement_currency,is_active').eq('is_active',true).order('code'),
+    supabase.from('wallet_transactions').select('id,wallet_id,operation,status,amount,currency,created_at').eq('operation','reserve').eq('status','reserved').order('created_at',{ascending:false})
+  ]);
+  if (wr.error) throw wr.error;
+  if (sr.error) throw sr.error;
+  if (tr.error) throw tr.error;
+  wallets = wr.data || []; services = sr.data || [];
+  $('wallet').innerHTML = '';
+  for (const w of wallets) {
+    const o=document.createElement('option'); o.value=w.id; o.textContent=w.currency+' — متاح '+money(w.available_balance)+' / معلّق '+money(w.held_balance); $('wallet').append(o);
+  }
+  $('reservation').innerHTML = '';
+  for (const t of (tr.data || [])) {
+    const o=document.createElement('option'); o.value=t.id; o.textContent=t.currency+' — '+money(t.amount)+' — '+t.id; $('reservation').append(o);
+  }
+  $('reservation').disabled = !currentUser || !(tr.data || []).length;
+  $('capture').disabled = !currentUser || !(tr.data || []).length;
+  $('release').disabled = !currentUser || !(tr.data || []).length;
+  $('wallet').disabled = !currentUser || !wallets.length;
+  updateWalletCards(); updateServiceOptions();
+}
+async function runRpc(name,args,label) {
+  lastRequest = { name, args: structuredClone(args), label };
+  $('retry').disabled = false;
+  $('lastKey').textContent = 'آخر idempotency_key: ' + args.p_idempotency_key;
+  return sendLastRequest();
+}
+async function sendLastRequest() {
+  if (!lastRequest) return;
+  const {data,error} = await supabase.rpc(lastRequest.name,lastRequest.args);
+  if (error) {
+    result('فشل '+lastRequest.label+': '+error.message, true);
+    return;
+  }
+  result('نجاح '+lastRequest.label+'\nمعرّف العملية: '+data+'\nتم استخدام المفتاح نفسه: '+lastRequest.args.p_idempotency_key);
+  await refreshAll();
+}
+$('login').addEventListener('click', async () => {
+  try {
+    const url=$('url').value.trim(), key=$('key').value.trim();
+    if (!url || !key) throw new Error('أدخل Project URL وAnon/Publishable Key.');
+    supabase = createClient(url,key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+    const {data,error}=await supabase.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});
+    if (error) throw error;
+    currentUser=data.user;
+    setEnabled(true); $('login').disabled=true;
+    status('تم تسجيل الدخول: '+currentUser.email+' — '+currentUser.id);
+    await refreshAll();
+  } catch(e) { status(e.message || String(e),true); }
+});
+$('logout').addEventListener('click', async () => {
+  if (supabase) await supabase.auth.signOut();
+  currentUser=null; wallets=[]; services=[]; lastRequest=null;
+  setEnabled(false); $('login').disabled=false; $('retry').disabled=true;
+  $('oldAvail').textContent=$('oldHeld').textContent=$('newAvail').textContent=$('newHeld').textContent='—';
+  $('lastKey').textContent='لا يوجد طلب بعد.'; result('تم تسجيل الخروج.'); status('تم تسجيل الخروج.');
+});
+$('refresh').addEventListener('click', async () => { try { await refreshAll(); status('تم تحديث الأرصدة والحجوزات.'); } catch(e) { status(e.message,true); } });
+$('wallet').addEventListener('change',updateServiceOptions);
+$('reserve').addEventListener('click', async () => {
+  try {
+    const w=selectedWallet(), amount=Number($('amount').value), serviceId=$('service').value;
+    if (!w || !serviceId || !Number.isFinite(amount) || amount<=0) throw new Error('اختر محفظة وخدمة وأدخل مبلغاً صحيحاً.');
+    const args={p_wallet_id:w.id,p_service_id:serviceId,p_amount:amount,p_idempotency_key:'ui-reserve-'+uuid()};
+    await runRpc('wallet_reserve',args,'حجز الرصيد');
+  } catch(e) { result(e.message,true); }
+});
+async function finalize(action) {
+  try {
+    const reservationId=$('reservation').value;
+    if (!reservationId) throw new Error('لا يوجد حجز مفتوح.');
+    const args={p_reservation_id:reservationId,p_action:action,p_idempotency_key:'ui-'+action+'-'+uuid()};
+    await runRpc('wallet_finalize_reservation',args,action==='capture'?'تسوية الحجز':'إرجاع الحجز');
+  } catch(e) { result(e.message,true); }
+}
+$('capture').addEventListener('click',()=>finalize('capture'));
+$('release').addEventListener('click',()=>finalize('release'));
+$('retry').addEventListener('click',async()=>{ try { await sendLastRequest(); } catch(e) { result(e.message,true); } });
+</script>
+</body>
+</html>
