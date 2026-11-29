@@ -54,7 +54,19 @@ small{color:#667085}
 </section>
 
 <section>
-<h2>3) حجز رصيد</h2>
+<h2>3) سجل المعاملات والقيود — قراءة فقط</h2>
+<p class="muted">يعرض آخر 100 معاملة تخص المستخدم المسجّل فقط. القراءة عبر SELECT وسياسات RLS؛ لا توجد عمليات إنشاء أو تعديل أو حذف أو عكس.</p>
+<button id="refreshHistory" class="secondary" disabled>تحديث سجل المعاملات</button>
+<div class="table-wrap" style="margin-top:12px">
+<table aria-label="سجل معاملات المستخدم">
+<thead><tr><th>العملة</th><th>النوع</th><th>المبلغ</th><th>الحالة</th><th>idempotency_key</th><th>التاريخ</th></tr></thead>
+<tbody id="historyRows"><tr><td colspan="6" class="empty">سجّل الدخول لعرض السجل.</td></tr></tbody>
+</table></div>
+<p id="historyStatus" class="muted" aria-live="polite"></p>
+</section>
+
+<section>
+<h2>4) حجز رصيد</h2>
 <div class="grid">
 <div><label for="wallet">المحفظة</label><select id="wallet" disabled></select></div>
 <div><label for="service">الخدمة المطابقة للعملة</label><select id="service" disabled></select></div>
@@ -128,6 +140,27 @@ function updateWalletCards() {
     $(prefix+'Held').textContent = w ? money(w.held_balance) : 'غير موجودة';
   }
 }
+async function refreshTransactions() {
+  if (!supabase || !currentUser) return;
+  $('historyStatus').textContent = 'جارٍ تحميل السجل…';
+  const {data,error} = await supabase.from('wallet_transactions')
+    .select('id,operation,status,amount,currency,idempotency_key,created_at')
+    .eq('user_id', currentUser.id)
+    .order('created_at', {ascending:false})
+    .limit(100);
+  if (error) { $('historyStatus').textContent = 'تعذر تحميل السجل: ' + error.message; throw error; }
+  const body = $('historyRows'); body.replaceChildren();
+  const operationLabels = {credit:'إيداع / تمويل',debit:'خصم / عكس',reserve:'حجز',capture:'تسوية',release:'إرجاع'};
+  const statusLabels = {reserved:'محجوز',completed:'مكتمل',pending:'قيد الانتظار',failed:'فشل',cancelled:'ملغى',released:'مُرجع',captured:'مُسوّى'};
+  for (const t of (data || [])) {
+    const tr = document.createElement('tr');
+    const values = [t.currency, operationLabels[t.operation] || t.operation, money(t.amount), statusLabels[t.status] || t.status, t.idempotency_key || '—', t.created_at ? new Date(t.created_at).toLocaleString('ar') : '—'];
+    values.forEach((value, index) => { const td=document.createElement('td'); td.textContent=String(value ?? '—'); if(index===4) td.className='key-cell'; tr.append(td); });
+    body.append(tr);
+  }
+  if (!(data || []).length) { const tr=document.createElement('tr'); const td=document.createElement('td'); td.colSpan=6; td.className='empty'; td.textContent='لا توجد معاملات لهذا المستخدم.'; tr.append(td); body.append(tr); }
+  $('historyStatus').textContent = 'عدد المعاملات المعروضة: ' + (data || []).length + ' (الحد الأقصى 100، الأحدث أولاً).';
+}
 async function refreshAll() {
   if (!supabase || !currentUser) return;
   const [wr, sr, tr] = await Promise.all([
@@ -168,6 +201,7 @@ async function sendLastRequest() {
   }
   result('نجاح '+lastRequest.label+'\nمعرّف العملية: '+data+'\nتم استخدام المفتاح نفسه: '+lastRequest.args.p_idempotency_key);
   await refreshAll();
+  await refreshTransactions();
 }
 $('login').addEventListener('click', async () => {
   try {
@@ -180,16 +214,20 @@ $('login').addEventListener('click', async () => {
     setEnabled(true); $('login').disabled=true;
     status('تم تسجيل الدخول: '+currentUser.email+' — '+currentUser.id);
     await refreshAll();
+    await refreshTransactions();
   } catch(e) { status(e.message || String(e),true); }
 });
 $('logout').addEventListener('click', async () => {
   if (supabase) await supabase.auth.signOut();
-  currentUser=null; wallets=[]; services=[]; lastRequest=null;\n  $('historyRows').replaceChildren(); const emptyRow=document.createElement('tr'); const emptyCell=document.createElement('td'); emptyCell.colSpan=6; emptyCell.className='empty'; emptyCell.textContent='سجّل الدخول لعرض السجل.'; emptyRow.append(emptyCell); $('historyRows').append(emptyRow); $('historyStatus').textContent='';
+  currentUser=null; wallets=[]; services=[]; lastRequest=null;
+  $('historyRows').replaceChildren(); const emptyRow=document.createElement('tr'); const emptyCell=document.createElement('td'); emptyCell.colSpan=6; emptyCell.className='empty'; emptyCell.textContent='سجّل الدخول لعرض السجل.'; emptyRow.append(emptyCell); $('historyRows').append(emptyRow); $('historyStatus').textContent='';
   setEnabled(false); $('login').disabled=false; $('retry').disabled=true;
   $('oldAvail').textContent=$('oldHeld').textContent=$('newAvail').textContent=$('newHeld').textContent='—';
   $('lastKey').textContent='لا يوجد طلب بعد.'; result('تم تسجيل الخروج.'); status('تم تسجيل الخروج.');
 });
-$('refresh').addEventListener('click', async () => { try { await refreshAll(); status('تم تحديث الأرصدة والحجوزات.'); } catch(e) { status(e.message,true); } });\n$('refreshHistory').addEventListener('click', async () => { try { await refreshTransactions(); } catch(e) { status(e.message,true); } });
+$('refresh').addEventListener('click', async () => { try { await refreshAll(); status('تم تحديث الأرصدة والحجوزات.'); } catch(e) { status(e.message,true); } });
+$('refreshHistory').addEventListener('click', async () => { try { await refreshTransactions(); } catch(e) { status(e.message,true); } });
+$('refreshHistory').addEventListener('click', async () => { try { await refreshTransactions(); } catch(e) { status(e.message,true); } });
 $('wallet').addEventListener('change',updateServiceOptions);
 $('reserve').addEventListener('click', async () => {
   try {
