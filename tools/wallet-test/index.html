@@ -149,7 +149,7 @@ async function refreshTransactions() {
     .eq('user_id', currentUser.id)
     .order('created_at', {ascending:false})
     .limit(100);
-  if (error) { $('historyStatus').textContent = 'تعذر تحميل السجل: ' + error.message; throw error; }
+  if (error) { $('historyStatus').textContent = 'تعذر تحميل السجل: ' + safeRpcError(error); throw error; }
   const body = $('historyRows'); body.replaceChildren();
   const operationLabels = {credit:'إيداع / تمويل',debit:'خصم / عكس',reserve:'حجز',capture:'تسوية',release:'إرجاع'};
   const statusLabels = {reserved:'محجوز',completed:'مكتمل',pending:'قيد الانتظار',failed:'فشل',cancelled:'ملغى',released:'مُرجع',captured:'مُسوّى'};
@@ -193,11 +193,49 @@ async function runRpc(name,args,label) {
   $('lastKey').textContent = 'آخر idempotency_key: ' + args.p_idempotency_key;
   return sendLastRequest();
 }
+function safeRpcError(error) {
+  // Use server error metadata only to classify known validation failures.
+  // Never return raw database messages, details, or hints to the browser UI.
+  if (error?.code === '22023') {
+    const diagnostic = [error.message, error.details, error.hint]
+      .filter(value => typeof value === 'string')
+      .join(' ')
+      .toLowerCase();
+
+    if (
+      diagnostic.includes('voucher idempotency keys are not accepted') ||
+      diagnostic.includes('reserved idempotency key prefix') ||
+      (diagnostic.includes('vch:') && diagnostic.includes('idempotency prefix is reserved'))
+    ) {
+      return 'هذا المفتاح مخصص لعمليات القسائم، ولا يمكن استخدامه في عمليات المحفظة.';
+    }
+
+    if (diagnostic.includes('wallet, service and settlement currencies must match')) {
+      return 'عملة المحفظة لا تطابق عملة الخدمة أو التسوية. اختر خدمة متوافقة مع عملة المحفظة.';
+    }
+
+    if (diagnostic.includes('amount must be positive')) {
+      return 'المبلغ غير صالح. أدخل مبلغاً أكبر من صفر وبحد أقصى منزلتين عشريتين.';
+    }
+
+    if (
+      diagnostic.includes('invalid idempotency key') ||
+      diagnostic.includes('idempotency key reused with different request')
+    ) {
+      return 'مفتاح العملية غير صالح أو استُخدم لطلب مختلف. أعد المحاولة بمفتاح جديد.';
+    }
+
+    return 'تعذر قبول البيانات المدخلة. راجع المبلغ والعملة ومفتاح العملية ثم حاول مجدداً.';
+  }
+
+  return 'تعذر تنفيذ العملية حالياً. تحقق من الاتصال وحاول مرة أخرى، أو تواصل مع الدعم.';
+}
+
 async function sendLastRequest() {
   if (!lastRequest) return;
   const {data,error} = await supabase.rpc(lastRequest.name,lastRequest.args);
   if (error) {
-    result('فشل '+lastRequest.label+': '+error.message, true);
+    result('تعذر '+lastRequest.label+': '+safeRpcError(error), true);
     return;
   }
   result('نجاح '+lastRequest.label+'\nمعرّف العملية: '+data+'\nتم استخدام المفتاح نفسه: '+lastRequest.args.p_idempotency_key);
@@ -216,18 +254,20 @@ $('login').addEventListener('click', async () => {
     status('تم تسجيل الدخول: '+currentUser.email+' — '+currentUser.id);
     await refreshAll();
     await refreshTransactions();
-  } catch(e) { status(e.message || String(e),true); }
+  } catch(e) { status(safeRpcError(e),true); }
 });
 $('logout').addEventListener('click', async () => {
-  if (supabase) await supabase.auth.signOut();
+  try {
+  if (supabase) { const {error}=await supabase.auth.signOut(); if(error) throw error; }
   currentUser=null; wallets=[]; services=[]; lastRequest=null;
   $('historyRows').replaceChildren(); const emptyRow=document.createElement('tr'); const emptyCell=document.createElement('td'); emptyCell.colSpan=6; emptyCell.className='empty'; emptyCell.textContent='سجّل الدخول لعرض السجل.'; emptyRow.append(emptyCell); $('historyRows').append(emptyRow); $('historyStatus').textContent='';
   setEnabled(false); $('login').disabled=false; $('retry').disabled=true;
   $('oldAvail').textContent=$('oldHeld').textContent=$('newAvail').textContent=$('newHeld').textContent='—';
   $('lastKey').textContent='لا يوجد طلب بعد.'; result('تم تسجيل الخروج.'); status('تم تسجيل الخروج.');
+  } catch(e) { status(safeRpcError(e),true); }
 });
-$('refresh').addEventListener('click', async () => { try { await refreshAll(); status('تم تحديث الأرصدة والحجوزات.'); } catch(e) { status(e.message,true); } });
-$('refreshHistory').addEventListener('click', async () => { try { await refreshTransactions(); } catch(e) { status(e.message,true); } });
+$('refresh').addEventListener('click', async () => { try { await refreshAll(); status('تم تحديث الأرصدة والحجوزات.'); } catch(e) { status(safeRpcError(e),true); } });
+$('refreshHistory').addEventListener('click', async () => { try { await refreshTransactions(); } catch(e) { status(safeRpcError(e),true); } });
 
 $('wallet').addEventListener('change',updateServiceOptions);
 $('reserve').addEventListener('click', async () => {
@@ -236,7 +276,7 @@ $('reserve').addEventListener('click', async () => {
     if (!w || !serviceId || !Number.isFinite(amount) || amount<=0) throw new Error('اختر محفظة وخدمة وأدخل مبلغاً صحيحاً.');
     const args={p_wallet_id:w.id,p_service_id:serviceId,p_amount:amount,p_idempotency_key:'ui-reserve-'+uuid()};
     await runRpc('wallet_reserve',args,'حجز الرصيد');
-  } catch(e) { result(e.message,true); }
+  } catch(e) { result(safeRpcError(e),true); }
 });
 async function finalize(action) {
   try {
@@ -244,11 +284,11 @@ async function finalize(action) {
     if (!reservationId) throw new Error('لا يوجد حجز مفتوح.');
     const args={p_reservation_id:reservationId,p_action:action,p_idempotency_key:'ui-'+action+'-'+uuid()};
     await runRpc('wallet_finalize_reservation',args,action==='capture'?'تسوية الحجز':'إرجاع الحجز');
-  } catch(e) { result(e.message,true); }
+  } catch(e) { result(safeRpcError(e),true); }
 }
 $('capture').addEventListener('click',()=>finalize('capture'));
 $('release').addEventListener('click',()=>finalize('release'));
-$('retry').addEventListener('click',async()=>{ try { await sendLastRequest(); } catch(e) { result(e.message,true); } });
+$('retry').addEventListener('click',async()=>{ try { await sendLastRequest(); } catch(e) { result(safeRpcError(e),true); } });
 </script>
 </body>
 </html>
