@@ -193,6 +193,43 @@ async function runRpc(name,args,label) {
   $('lastKey').textContent = 'آخر idempotency_key: ' + args.p_idempotency_key;
   return sendLastRequest();
 }
+function safeRpcError(error) {
+  // Use server error metadata only to classify known validation failures.
+  // Never return raw database messages, details, or hints to the browser UI.
+  if (error?.code === '22023') {
+    const diagnostic = [error.message, error.details, error.hint]
+      .filter(value => typeof value === 'string')
+      .join(' ')
+      .toLowerCase();
+
+    if (
+      diagnostic.includes('voucher idempotency keys are not accepted') ||
+      diagnostic.includes('vch:') && diagnostic.includes('voucher')
+    ) {
+      return 'هذا المفتاح مخصص لعمليات القسائم، ولا يمكن استخدامه في عمليات المحفظة.';
+    }
+
+    if (diagnostic.includes('wallet, service and settlement currencies must match')) {
+      return 'عملة المحفظة لا تطابق عملة الخدمة أو التسوية. اختر خدمة متوافقة مع عملة المحفظة.';
+    }
+
+    if (diagnostic.includes('amount must be positive')) {
+      return 'المبلغ غير صالح. أدخل مبلغاً أكبر من صفر وبحد أقصى منزلتين عشريتين.';
+    }
+
+    if (
+      diagnostic.includes('invalid idempotency key') ||
+      diagnostic.includes('idempotency key reused with different request')
+    ) {
+      return 'مفتاح العملية غير صالح أو استُخدم لطلب مختلف. أعد المحاولة بمفتاح جديد.';
+    }
+
+    return 'تعذر قبول البيانات المدخلة. راجع المبلغ والعملة ومفتاح العملية ثم حاول مجدداً.';
+  }
+
+  return 'تعذر تنفيذ العملية حالياً. تحقق من الاتصال وحاول مرة أخرى، أو تواصل مع الدعم.';
+}
+
 async function sendLastRequest() {
   if (!lastRequest) return;
   const {data,error} = await supabase.rpc(lastRequest.name,lastRequest.args);
