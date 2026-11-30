@@ -39,6 +39,10 @@ Do not run this test against an existing or shared database without separate, ex
 - The wallet RPC functions use `SECURITY DEFINER`, a fixed empty search path, and explicit user ownership checks.
 - This step contains no UI, payment provider, hotspot, or parcel integrations.
 
+## SP-002 service-order remediation (review only)
+
+See [supabase/docs/sp002-remediation-notes.md](supabase/docs/sp002-remediation-notes.md) for the fail-closed remediation scope, voucher migration provenance status, and gates before isolated testing. The catalog-only draft test is [supabase/tests/service_orders_security_contract_test.sql](supabase/tests/service_orders_security_contract_test.sql); it has not been executed.
+
 ## Migration reconciliation and security review
 
 This review branch restores migration files to the versions recorded in the database registry and documents historical drift and security recommendations. See [supabase/docs/migration-history-and-security-review.md](supabase/docs/migration-history-and-security-review.md).
