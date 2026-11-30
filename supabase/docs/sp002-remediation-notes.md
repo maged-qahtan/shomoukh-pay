@@ -11,6 +11,7 @@ No database SQL, migration, test, RPC, or Supabase schema operation has been exe
 ## Fail-closed service-order behavior
 
 - Authenticated users may create orders and move them through the reservation/executing stages, but cannot assert `completed`.
+- `public.service_orders` has both RLS enabled and FORCE RLS enabled; the authenticated policy is read-only.
 - A reservation may be marked failed and released only while it is still `reserved`, before execution.
 - `completed` and post-execution `failed`/`reversed` outcomes are blocked until a trusted provider verification path is designed and approved.
 - The public reconciliation RPC is a fail-closed stub and its execution is revoked from application roles. It cannot accept client-supplied provider outcomes.
@@ -20,7 +21,7 @@ This intentionally favors holding an executing reservation for manual review ove
 
 ## Provider metadata validation
 
-The service-order metadata migration adds database checks for secret-like material and reserved `vch:` content across request/result/provider JSON payloads and provider/reconciliation text fields. These are defense-in-depth checks, not a substitute for minimizing stored payloads or reviewing provider-specific schemas.
+The service-order metadata migration adds database checks for secret-like material and reserved `vch:` content across request/result/provider JSON payloads and provider/reconciliation text fields. These are defense-in-depth checks, not a substitute for minimizing stored payloads or reviewing provider-specific schemas. Because the constraints validate existing rows when added, a read-only preflight scan of existing service-order rows is required before any application; rows that violate the new checks must be handled under a separately approved data-remediation plan.
 
 ## Voucher core migration provenance
 
@@ -37,7 +38,7 @@ The existing `20261130000200_voucher_security_hardening.sql` depends on the vouc
 ## Required gates before any Supabase test
 
 1. Capture the complete `voucher_core_contract` migration statement from the isolated migration registry and compare it to the live isolated schema.
-2. Review the complete branch diff, including migration ordering, ownership, function security modes, search paths, schema/table/function ACLs, and RLS.
+2. Review the complete branch diff, including migration ordering, ownership, function security modes, search paths, schema/table/function ACLs, RLS/FORCE RLS, and a read-only scan for existing rows that would violate the new constraints.
 3. Confirm a dedicated disposable test target and backup/recovery strategy; do not assume a transaction rollback reverses every effect.
 4. Obtain a separate explicit approval for the exact isolated project, SQL, and test plan.
 
