@@ -67,6 +67,9 @@ BEGIN
  END IF;
  SELECT vp.* INTO v_product FROM public.voucher_products vp WHERE vp.id=p_product_id AND vp.is_active=true;
  IF NOT FOUND THEN RAISE EXCEPTION 'Product is unavailable' USING ERRCODE='P0002'; END IF;
+ IF v_product.currency NOT IN ('YER_OLD', 'YER_NEW') THEN
+  RAISE EXCEPTION 'Unsupported voucher currency: %', v_product.currency USING ERRCODE='22023';
+ END IF;
  SELECT w.id,w.available_balance INTO v_wallet_id,v_available FROM public.wallets w
  WHERE w.user_id=v_user_id AND w.currency=v_product.currency FOR UPDATE;
  IF NOT FOUND THEN RAISE EXCEPTION 'Wallet for product currency does not exist' USING ERRCODE='P0002'; END IF;
@@ -97,6 +100,22 @@ $function$;
 
 ALTER FUNCTION voucher_private.purchase_voucher(uuid, text)
   OWNER TO postgres;
+
+DO $buy_voucher_return_compat$
+DECLARE
+  v_existing_return text;
+  v_expected_return constant text :=
+    'TABLE(purchase_id uuid, product_id uuid, currency text, amount numeric, voucher_code text, purchased_at timestamp with time zone)';
+BEGIN
+  SELECT pg_catalog.pg_get_function_result('public.buy_voucher(uuid,text)'::pg_catalog.regprocedure)
+    INTO v_existing_return;
+  IF v_existing_return IS DISTINCT FROM v_expected_return THEN
+    RAISE EXCEPTION 'public.buy_voucher(uuid,text) return type mismatch: expected %, found %',
+      v_expected_return, v_existing_return
+      USING ERRCODE = '0A000';
+  END IF;
+END;
+$buy_voucher_return_compat$;
 
 -- 2. Public SECURITY INVOKER Wrapper: public.buy_voucher
 CREATE OR REPLACE FUNCTION public.buy_voucher(
