@@ -154,7 +154,7 @@ function sameRpcRequest(left, right) {
 function transitionIsAlreadySatisfied(target, current) {
   const progressed = {
     reserved: ['reserved','executing','completed','failed','reversed'],
-    executing: ['executing','completed','reversed'],
+    executing: ['executing','completed','failed','reversed'],
     completed: ['completed'],
     failed: ['failed'],
     reversed: ['reversed']
