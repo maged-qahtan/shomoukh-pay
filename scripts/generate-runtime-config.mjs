@@ -12,9 +12,44 @@ function requiredEnv(name) {
   return value;
 }
 
-function assertSafeKey(keyValue) {
+function decodeJwtPayload(token) {
+  const parts = token.split('.');
+  if (parts.length !== 3 || parts.some((part) => !part)) {
+    throw new Error('SUPABASE_ANON_KEY must be a three-part JWT public anon key');
+  }
+
+  const encodedPayload = parts[1];
+  if (!/^[A-Za-z0-9_-]+$/.test(encodedPayload)) {
+    throw new Error('SUPABASE_ANON_KEY contains an invalid Base64URL JWT payload');
+  }
+
+  let payload;
+  try {
+    payload = JSON.parse(Buffer.from(encodedPayload, 'base64url').toString('utf8'));
+  } catch {
+    throw new Error('SUPABASE_ANON_KEY contains an invalid JWT payload');
+  }
+
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    throw new Error('SUPABASE_ANON_KEY JWT payload must be a JSON object');
+  }
+
+  return payload;
+}
+
+function assertSafePublicAnonKey(keyValue) {
   if (/service_role/i.test(keyValue)) {
     throw new Error('Forbidden service_role key detected in SUPABASE_ANON_KEY');
+  }
+
+  const payload = decodeJwtPayload(keyValue);
+
+  if (payload.role !== 'anon') {
+    throw new Error('SUPABASE_ANON_KEY JWT role must be exactly "anon"');
+  }
+
+  if (payload.ref !== EXPECTED_REF) {
+    throw new Error(`SUPABASE_ANON_KEY JWT ref must be exactly "${EXPECTED_REF}"`);
   }
 }
 
@@ -23,7 +58,7 @@ const supabaseAnonKey = requiredEnv('SUPABASE_ANON_KEY');
 const appEnv = requiredEnv('APP_ENV');
 const expectedProjectRef = requiredEnv('EXPECTED_SUPABASE_PROJECT_REF');
 
-assertSafeKey(supabaseAnonKey);
+assertSafePublicAnonKey(supabaseAnonKey);
 
 if (expectedProjectRef !== EXPECTED_REF) {
   throw new Error(
