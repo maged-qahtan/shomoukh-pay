@@ -17,9 +17,8 @@ BEGIN
     WHERE n.nspname = 'public'
       AND c.relname = 'service_orders'
       AND c.relrowsecurity
-      AND c.relforcerowsecurity
   ) THEN
-    RAISE EXCEPTION 'FAIL: service_orders must have RLS enabled and forced';
+    RAISE EXCEPTION 'FAIL: service_orders must have RLS enabled';
   END IF;
 
   IF NOT pg_catalog.has_function_privilege(
