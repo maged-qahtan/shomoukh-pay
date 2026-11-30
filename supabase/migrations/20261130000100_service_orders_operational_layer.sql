@@ -129,6 +129,7 @@ CREATE INDEX IF NOT EXISTS service_orders_wallet_tx_idx
 
 -- 2. RLS & Table Privileges on public.service_orders
 ALTER TABLE public.service_orders ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.service_orders FORCE ROW LEVEL SECURITY;
 
 DO $policies$
 BEGIN
