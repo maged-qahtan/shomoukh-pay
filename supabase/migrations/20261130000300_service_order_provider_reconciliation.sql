@@ -34,32 +34,32 @@ ALTER TABLE public.service_orders
   ADD CONSTRAINT service_orders_provider_response_no_secrets_check
     CHECK (provider_response IS NULL OR (
       jsonb_typeof(provider_response) = 'object'
-      AND lower(provider_response::text) !~ '(access_token|refresh_token|id_token|token|secret|client_secret|api[_-]?key|private[_-]?key|signing[_-]?key|service_role|service_role_key|anon_key|authorization|password|passwd|pin|otp|bearer[[:space:]]+|sk-[a-z0-9_-]{8,}|rk_[a-z0-9_-]{8,}|eyj[a-z0-9_-]{10,}\\.)'
+      AND lower(provider_response::text) !~ '(access_token|refresh_token|id_token|token|secret|client_secret|api[_-]?key|private[_-]?key|signing[_-]?key|service_role|service_role_key|anon_key|authorization|password|passwd|pin|otp|bearer[[:space:]]+|sk-[a-z0-9_-]{8,}|rk_[a-z0-9_-]{8,}|eyj[a-z0-9_-]{10,}[.])'
       AND lower(provider_response::text) !~ 'vch:'
     )),
   DROP CONSTRAINT IF EXISTS service_orders_request_payload_safe_check,
   ADD CONSTRAINT service_orders_request_payload_safe_check
     CHECK (
       jsonb_typeof(request_payload) = 'object'
-      AND lower(request_payload::text) !~ '(access_token|refresh_token|id_token|token|secret|client_secret|api[_-]?key|private[_-]?key|signing[_-]?key|service_role|service_role_key|anon_key|authorization|password|passwd|pin|otp|bearer[[:space:]]+|sk-[a-z0-9_-]{8,}|rk_[a-z0-9_-]{8,}|eyj[a-z0-9_-]{10,}\\.)'
+      AND lower(request_payload::text) !~ '(access_token|refresh_token|id_token|token|secret|client_secret|api[_-]?key|private[_-]?key|signing[_-]?key|service_role|service_role_key|anon_key|authorization|password|passwd|pin|otp|bearer[[:space:]]+|sk-[a-z0-9_-]{8,}|rk_[a-z0-9_-]{8,}|eyj[a-z0-9_-]{10,}[.])'
       AND lower(request_payload::text) !~ 'vch:'
     ),
   DROP CONSTRAINT IF EXISTS service_orders_result_payload_safe_check,
   ADD CONSTRAINT service_orders_result_payload_safe_check
     CHECK (result_payload IS NULL OR (
       jsonb_typeof(result_payload) = 'object'
-      AND lower(result_payload::text) !~ '(access_token|refresh_token|id_token|token|secret|client_secret|api[_-]?key|private[_-]?key|signing[_-]?key|service_role|service_role_key|anon_key|authorization|password|passwd|pin|otp|bearer[[:space:]]+|sk-[a-z0-9_-]{8,}|rk_[a-z0-9_-]{8,}|eyj[a-z0-9_-]{10,}\\.)'
+      AND lower(result_payload::text) !~ '(access_token|refresh_token|id_token|token|secret|client_secret|api[_-]?key|private[_-]?key|signing[_-]?key|service_role|service_role_key|anon_key|authorization|password|passwd|pin|otp|bearer[[:space:]]+|sk-[a-z0-9_-]{8,}|rk_[a-z0-9_-]{8,}|eyj[a-z0-9_-]{10,}[.])'
       AND lower(result_payload::text) !~ 'vch:'
     )),
   DROP CONSTRAINT IF EXISTS service_orders_text_metadata_safe_check,
   ADD CONSTRAINT service_orders_text_metadata_safe_check CHECK (
-    (provider_code IS NULL OR (lower(btrim(provider_code)) NOT LIKE 'vch:%' AND lower(provider_code) !~ '(access_token|refresh_token|id_token|token|secret|client_secret|api[_-]?key|private[_-]?key|signing[_-]?key|service_role|service_role_key|anon_key|authorization|password|passwd|pin|otp|bearer[[:space:]]+|sk-[a-z0-9_-]{8,}|rk_[a-z0-9_-]{8,}|eyj[a-z0-9_-]{10,}\\.)'))
-    AND (provider_reference IS NULL OR (lower(btrim(provider_reference)) NOT LIKE 'vch:%' AND lower(provider_reference) !~ '(access_token|refresh_token|id_token|token|secret|client_secret|api[_-]?key|private[_-]?key|signing[_-]?key|service_role|service_role_key|anon_key|authorization|password|passwd|pin|otp|bearer[[:space:]]+|sk-[a-z0-9_-]{8,}|rk_[a-z0-9_-]{8,}|eyj[a-z0-9_-]{10,}\\.)'))
-    AND (provider_tx_id IS NULL OR (lower(btrim(provider_tx_id)) NOT LIKE 'vch:%' AND lower(provider_tx_id) !~ '(access_token|refresh_token|id_token|token|secret|client_secret|api[_-]?key|private[_-]?key|signing[_-]?key|service_role|service_role_key|anon_key|authorization|password|passwd|pin|otp|bearer[[:space:]]+|sk-[a-z0-9_-]{8,}|rk_[a-z0-9_-]{8,}|eyj[a-z0-9_-]{10,}\\.)'))
-    AND (provider_status IS NULL OR (lower(btrim(provider_status)) NOT LIKE 'vch:%' AND lower(provider_status) !~ '(access_token|refresh_token|id_token|token|secret|client_secret|api[_-]?key|private[_-]?key|signing[_-]?key|service_role|service_role_key|anon_key|authorization|password|passwd|pin|otp|bearer[[:space:]]+|sk-[a-z0-9_-]{8,}|rk_[a-z0-9_-]{8,}|eyj[a-z0-9_-]{10,}\\.)'))
-    AND (reconciliation_reason IS NULL OR (lower(btrim(reconciliation_reason)) NOT LIKE 'vch:%' AND lower(reconciliation_reason) !~ '(access_token|refresh_token|id_token|token|secret|client_secret|api[_-]?key|private[_-]?key|signing[_-]?key|service_role|service_role_key|anon_key|authorization|password|passwd|pin|otp|bearer[[:space:]]+|sk-[a-z0-9_-]{8,}|rk_[a-z0-9_-]{8,}|eyj[a-z0-9_-]{10,}\\.)'))
+    (provider_code IS NULL OR (lower(btrim(provider_code)) NOT LIKE 'vch:%' AND lower(provider_code) !~ '(access_token|refresh_token|id_token|token|secret|client_secret|api[_-]?key|private[_-]?key|signing[_-]?key|service_role|service_role_key|anon_key|authorization|password|passwd|pin|otp|bearer[[:space:]]+|sk-[a-z0-9_-]{8,}|rk_[a-z0-9_-]{8,}|eyj[a-z0-9_-]{10,}[.])'))
+    AND (provider_reference IS NULL OR (lower(btrim(provider_reference)) NOT LIKE 'vch:%' AND lower(provider_reference) !~ '(access_token|refresh_token|id_token|token|secret|client_secret|api[_-]?key|private[_-]?key|signing[_-]?key|service_role|service_role_key|anon_key|authorization|password|passwd|pin|otp|bearer[[:space:]]+|sk-[a-z0-9_-]{8,}|rk_[a-z0-9_-]{8,}|eyj[a-z0-9_-]{10,}[.])'))
+    AND (provider_tx_id IS NULL OR (lower(btrim(provider_tx_id)) NOT LIKE 'vch:%' AND lower(provider_tx_id) !~ '(access_token|refresh_token|id_token|token|secret|client_secret|api[_-]?key|private[_-]?key|signing[_-]?key|service_role|service_role_key|anon_key|authorization|password|passwd|pin|otp|bearer[[:space:]]+|sk-[a-z0-9_-]{8,}|rk_[a-z0-9_-]{8,}|eyj[a-z0-9_-]{10,}[.])'))
+    AND (provider_status IS NULL OR (lower(btrim(provider_status)) NOT LIKE 'vch:%' AND lower(provider_status) !~ '(access_token|refresh_token|id_token|token|secret|client_secret|api[_-]?key|private[_-]?key|signing[_-]?key|service_role|service_role_key|anon_key|authorization|password|passwd|pin|otp|bearer[[:space:]]+|sk-[a-z0-9_-]{8,}|rk_[a-z0-9_-]{8,}|eyj[a-z0-9_-]{10,}[.])'))
+    AND (reconciliation_reason IS NULL OR (lower(btrim(reconciliation_reason)) NOT LIKE 'vch:%' AND lower(reconciliation_reason) !~ '(access_token|refresh_token|id_token|token|secret|client_secret|api[_-]?key|private[_-]?key|signing[_-]?key|service_role|service_role_key|anon_key|authorization|password|passwd|pin|otp|bearer[[:space:]]+|sk-[a-z0-9_-]{8,}|rk_[a-z0-9_-]{8,}|eyj[a-z0-9_-]{10,}[.])'))
     AND lower(btrim(idempotency_key)) NOT LIKE 'vch:%'
-    AND lower(idempotency_key) !~ '(access_token|refresh_token|id_token|token|secret|client_secret|api[_-]?key|private[_-]?key|signing[_-]?key|service_role|service_role_key|anon_key|authorization|password|passwd|pin|otp|bearer[[:space:]]+|sk-[a-z0-9_-]{8,}|rk_[a-z0-9_-]{8,}|eyj[a-z0-9_-]{10,}\\.)'
+    AND lower(idempotency_key) !~ '(access_token|refresh_token|id_token|token|secret|client_secret|api[_-]?key|private[_-]?key|signing[_-]?key|service_role|service_role_key|anon_key|authorization|password|passwd|pin|otp|bearer[[:space:]]+|sk-[a-z0-9_-]{8,}|rk_[a-z0-9_-]{8,}|eyj[a-z0-9_-]{10,}[.])'
   )
 
 DROP INDEX IF EXISTS public.service_orders_provider_tx_idx;
