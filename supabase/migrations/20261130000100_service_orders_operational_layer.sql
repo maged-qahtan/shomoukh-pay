@@ -242,6 +242,23 @@ BEGIN
  SELECT so.* INTO v_order FROM public.service_orders so
  WHERE so.id=p_order_id AND so.user_id=v_user_id FOR UPDATE;
  IF NOT FOUND THEN RAISE EXCEPTION 'Service order not found or not owned by caller' USING ERRCODE='22023'; END IF;
+ -- Fail closed: authenticated callers cannot assert provider completion.
+ -- No signed provider webhook or trusted reconciliation service is configured yet.
+ IF p_target_status = 'completed' THEN
+   RAISE EXCEPTION 'Service-order completion is disabled until trusted provider verification is configured'
+     USING ERRCODE='42501';
+ END IF;
+ -- A reservation may be released before execution; after execution, only a
+ -- trusted provider outcome may authorize failure/reversal and release.
+ IF p_target_status IN ('failed', 'reversed')
+    AND v_order.status <> 'reserved' THEN
+   RAISE EXCEPTION 'Post-execution failure/reversal requires trusted provider verification'
+     USING ERRCODE='42501';
+ END IF;
+ IF p_target_status = 'reversed' THEN
+   RAISE EXCEPTION 'Reversal is disabled until a trusted provider verification path is configured'
+     USING ERRCODE='42501';
+ END IF;
  IF p_target_status='reserved' AND v_order.status='draft' THEN
    UPDATE public.service_orders SET status='reserving',updated_at=pg_catalog.now() WHERE id=v_order.id;
    v_internal_key:='so-reserve-'||pg_catalog.md5(v_order.id::text||':'||p_idempotency_key);
@@ -265,7 +282,7 @@ BEGIN
      updated_at=pg_catalog.now() WHERE id=v_order.id;
    RETURN v_finalization_id;
  END IF;
- IF p_target_status IN ('failed','reversed') AND v_order.status IN ('reserved','executing') THEN
+ IF p_target_status = 'failed' AND v_order.status = 'reserved' THEN
    IF v_order.wallet_transaction_id IS NULL THEN RAISE EXCEPTION 'Missing original reservation UUID' USING ERRCODE='55000'; END IF;
    v_internal_key:='so-release-'||pg_catalog.md5(v_order.id::text||':'||v_order.wallet_transaction_id::text);
    v_finalization_id:=public.wallet_finalize_reservation(v_order.wallet_transaction_id,'release',v_internal_key);
