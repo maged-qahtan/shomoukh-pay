@@ -61,6 +61,7 @@ ALTER TABLE public.service_orders
     AND lower(btrim(idempotency_key)) NOT LIKE 'vch:%'
     AND lower(idempotency_key) !~ '(access_token|refresh_token|id_token|token|secret|client_secret|api[_-]?key|private[_-]?key|signing[_-]?key|service_role|service_role_key|anon_key|authorization|password|passwd|pin|otp|bearer[[:space:]]+|sk-[a-z0-9_-]{8,}|rk_[a-z0-9_-]{8,}|eyj[a-z0-9_-]{10,}[.])'
   )
+  );
 
 DROP INDEX IF EXISTS public.service_orders_provider_tx_idx;
 CREATE UNIQUE INDEX IF NOT EXISTS service_orders_provider_tx_uidx ON public.service_orders (provider_code, provider_tx_id) WHERE provider_code IS NOT NULL AND provider_tx_id IS NOT NULL;
