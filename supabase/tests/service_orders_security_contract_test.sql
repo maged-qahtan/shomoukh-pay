@@ -11,6 +11,46 @@ DECLARE
   v_reconciliation text;
   v_missing text;
 BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_catalog.pg_class c
+    JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'public'
+      AND c.relname = 'service_orders'
+      AND c.relrowsecurity
+      AND c.relforcerowsecurity
+  ) THEN
+    RAISE EXCEPTION 'FAIL: service_orders must have RLS enabled and forced';
+  END IF;
+
+  IF NOT pg_catalog.has_function_privilege(
+    'authenticated',
+    'public.service_order_transition(uuid,text,text)',
+    'EXECUTE'
+  ) THEN
+    RAISE EXCEPTION 'FAIL: authenticated cannot execute the guarded transition RPC';
+  END IF;
+
+  IF pg_catalog.has_function_privilege(
+    'service_role',
+    'public.service_order_transition(uuid,text,text)',
+    'EXECUTE'
+  ) THEN
+    RAISE EXCEPTION 'FAIL: service_role unexpectedly has transition RPC access';
+  END IF;
+
+  IF NOT pg_catalog.has_table_privilege('authenticated', 'public.service_orders', 'SELECT') THEN
+    RAISE EXCEPTION 'FAIL: authenticated cannot read own service orders through RLS';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_catalog.pg_constraint
+    WHERE conrelid = 'public.service_orders'::pg_catalog.regclass
+      AND conname = 'service_orders_currency_check'
+      AND convalidated
+  ) THEN
+    RAISE EXCEPTION 'FAIL: YER_OLD/YER_NEW currency constraint is missing';
+  END IF;
+
   v_transition := pg_catalog.pg_get_functiondef(
     'private.service_order_transition_impl(uuid,text,text)'::pg_catalog.regprocedure
   );
