@@ -146,6 +146,41 @@ function validateKey(key) {
   if (/^vch:/i.test(key)) throw new Error('البادئة vch: محجوزة ولا يمكن استخدامها.');
   return key;
 }
+
+function sameRpcRequest(left, right) {
+  return Boolean(left && right && left.name === right.name &&
+    JSON.stringify(left.args) === JSON.stringify(right.args));
+}
+function transitionIsAlreadySatisfied(target, current) {
+  const progressed = {
+    reserved: ['reserved','executing','completed','failed','reversed'],
+    executing: ['executing','completed','reversed'],
+    completed: ['completed'],
+    failed: ['failed'],
+    reversed: ['reversed']
+  };
+  return (progressed[target] || []).includes(current);
+}
+async function readOwnedServiceOrder(orderId) {
+  if (!supabase || !currentUser?.id || !orderId) {
+    throw new Error('لا توجد جلسة مستخدم صالحة لقراءة طلب الخدمة.');
+  }
+  const {data,error} = await supabase
+    .from('service_orders')
+    .select('id,user_id,status,wallet_transaction_id')
+    .eq('id',orderId)
+    .eq('user_id',currentUser.id)
+    .maybeSingle();
+  if (error) throw error;
+  return data || null;
+}
+async function resolveTransitionReplay(error, args, wasPreviouslyAttempted) {
+  if (error?.code !== '22023' || !wasPreviouslyAttempted) return null;
+  const order = await readOwnedServiceOrder(args.p_order_id);
+  if (!order || order.user_id !== currentUser.id ||
+      !transitionIsAlreadySatisfied(args.p_target_status, order.status)) return null;
+  return order;
+}
 function newKey(prefix) {
   return 'ui-' + prefix + '-' + uuid();
 }
@@ -250,10 +285,28 @@ async function refreshData() {
 }
 async function executeRpc(name, args, label) {
   validateKey(args.p_idempotency_key);
-  lastRequest = {name:name,args:structuredClone(args),label:label};
+  const request = {name:name,args:structuredClone(args),label:label};
+  const samePreviouslyAttemptedTransition = name === 'service_order_transition' &&
+    sameRpcRequest(lastRequest, request);
+  lastRequest = request;
   saveSession();
   const response = await supabase.rpc(name, args);
   if (response.error) {
+    if (name === 'service_order_transition' && response.error.code === '22023') {
+      try {
+        const order = await resolveTransitionReplay(response.error,args,samePreviouslyAttemptedTransition);
+        if (order) {
+          showResult('تم تنفيذ هذا الانتقال مسبقاً؛ حالة الطلب الحالية تؤكد ذلك، ولم يُرسل أي انتقال مالي جديد.' +
+            '\nالحالة الحالية: ' + order.status +
+            '\nمعرّف الحجز: ' + (order.wallet_transaction_id || 'غير متاح') +
+            '\nمعرّف الطلب: ' + order.id);
+          await refreshData();
+          return {alreadyApplied:true,order};
+        }
+      } catch (_) {
+        // Preserve the original RPC error if the ownership-scoped status lookup cannot confirm completion.
+      }
+    }
     showResult('تعذر ' + label + ': ' + safeError(response.error), true);
     throw response.error;
   }
@@ -268,19 +321,35 @@ async function executeRpc(name, args, label) {
 }
 async function retryLast() {
   if (!lastRequest || !supabase) return;
-  validateKey(lastRequest.args.p_idempotency_key);
-  const response = await supabase.rpc(lastRequest.name, lastRequest.args);
+  const request = structuredClone(lastRequest);
+  validateKey(request.args.p_idempotency_key);
+  const response = await supabase.rpc(request.name, request.args);
   if (response.error) {
+    if (request.name === 'service_order_transition' && response.error.code === '22023') {
+      try {
+        const order = await resolveTransitionReplay(response.error,request.args,true);
+        if (order) {
+          showResult('تم تنفيذ هذا الانتقال مسبقاً؛ حالة الطلب الحالية تؤكد ذلك، ولم يُرسل أي انتقال مالي جديد.' +
+            '\nالحالة الحالية: ' + order.status +
+            '\nمعرّف الحجز: ' + (order.wallet_transaction_id || 'غير متاح') +
+            '\nمعرّف الطلب: ' + order.id);
+          await refreshData();
+          return;
+        }
+      } catch (_) {
+        // Preserve the original RPC error if the ownership-scoped status lookup cannot confirm completion.
+      }
+    }
     showResult('تعذرت إعادة المحاولة بنفس المعاملات: ' + safeError(response.error), true);
     return;
   }
-  if (lastRequest.name === 'service_order_create' && response.data) {
+  if (request.name === 'service_order_create' && response.data) {
     savedOrderId = typeof response.data === 'string' ? response.data : response.data.id || savedOrderId;
   }
   saveSession();
-  showResult('استجابة إعادة المحاولة\nRPC: public.' + lastRequest.name +
+  showResult('استجابة إعادة المحاولة\nRPC: public.' + request.name +
     '\nالنتيجة: ' + JSON.stringify(response.data) +
-    '\nالمفتاح نفسه: ' + lastRequest.args.p_idempotency_key);
+    '\nالمفتاح نفسه: ' + request.args.p_idempotency_key);
   await refreshData();
 }
 
