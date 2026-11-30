@@ -1,0 +1,36 @@
+ALTER TABLE public.service_orders
+  ADD COLUMN IF NOT EXISTS provider_code text NULL,
+  ADD COLUMN IF NOT EXISTS provider_reference text NULL,
+  ADD COLUMN IF NOT EXISTS provider_tx_id text NULL,
+  ADD COLUMN IF NOT EXISTS provider_status text NULL,
+  ADD COLUMN IF NOT EXISTS provider_response jsonb NULL,
+  ADD COLUMN IF NOT EXISTS reconciliation_status text NOT NULL DEFAULT 'none',
+  ADD COLUMN IF NOT EXISTS reconciliation_reason text NULL,
+  ADD COLUMN IF NOT EXISTS last_reconciled_at timestamptz NULL,
+  ADD COLUMN IF NOT EXISTS execution_attempts integer NOT NULL DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS next_retry_at timestamptz NULL;
+
+ALTER TABLE public.service_orders
+  DROP CONSTRAINT IF EXISTS service_orders_reconciliation_status_check,
+  ADD CONSTRAINT service_orders_reconciliation_status_check
+    CHECK (reconciliation_status IN ('none','pending_verification','reconciled_completed','reconciled_failed','reconciled_reversed','manual_review')),
+  DROP CONSTRAINT IF EXISTS service_orders_execution_attempts_check,
+  ADD CONSTRAINT service_orders_execution_attempts_check
+    CHECK (execution_attempts >= 0),
+  DROP CONSTRAINT IF EXISTS service_orders_next_retry_at_check,
+  ADD CONSTRAINT service_orders_next_retry_at_check
+    CHECK (next_retry_at IS NULL OR (status = 'executing' AND next_retry_at >= created_at)),
+  DROP CONSTRAINT IF EXISTS service_orders_provider_code_not_blank_check,
+  ADD CONSTRAINT service_orders_provider_code_not_blank_check
+    CHECK (provider_code IS NULL OR btrim(provider_code) <> ''),
+  DROP CONSTRAINT IF EXISTS service_orders_provider_response_no_secrets_check,
+  ADD CONSTRAINT service_orders_provider_response_no_secrets_check
+    CHECK (provider_response IS NULL OR (jsonb_typeof(provider_response) = 'object' AND lower(provider_response::text) !~ '("access_token"|"refresh_token"|"secret"|"client_secret"|"api_key"|"service_role"|"authorization"|"password")'));
+
+DROP INDEX IF EXISTS public.service_orders_provider_tx_idx;
+CREATE UNIQUE INDEX IF NOT EXISTS service_orders_provider_tx_uidx ON public.service_orders (provider_code, provider_tx_id) WHERE provider_code IS NOT NULL AND provider_tx_id IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS service_orders_provider_reference_uidx ON public.service_orders (provider_code, provider_reference) WHERE provider_code IS NOT NULL AND provider_reference IS NOT NULL;
+CREATE INDEX IF NOT EXISTS service_orders_status_currency_idx ON public.service_orders (status, currency);
+CREATE INDEX IF NOT EXISTS service_orders_reconciliation_due_idx ON public.service_orders (reconciliation_status, next_retry_at) WHERE status = 'executing';
+
+REVOKE INSERT (provider_code,provider_reference,provider_tx_id,provider_status,provider_response,reconciliation_status,reconciliation_reason,last_reconciled_at,execution_attempts,next_retry_at), UPDATE (provider_code,provider_reference,provider_tx_id,provider_status,provider_response,reconciliation_status,reconciliation_reason,last_reconciled_at,execution_attempts,next_retry_at) ON public.service_orders FROM anon, authenticated;
