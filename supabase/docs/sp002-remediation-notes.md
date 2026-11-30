@@ -11,7 +11,7 @@ No database SQL, migration, test, RPC, or Supabase schema operation has been exe
 ## Fail-closed service-order behavior
 
 - Authenticated users may create orders and move them through the reservation/executing stages, but cannot assert `completed`.
-- `public.service_orders` has both RLS enabled and FORCE RLS enabled; the authenticated policy is read-only.
+- `public.service_orders` has RLS enabled and an authenticated read-only policy. `FORCE ROW LEVEL SECURITY` is deliberately deferred until the `SECURITY DEFINER` owner’s `BYPASSRLS` status is verified; enabling FORCE without that check could break legitimate definer-owned writes.
 - A reservation may be marked failed and released only while it is still `reserved`, before execution.
 - `completed` and post-execution `failed`/`reversed` outcomes are blocked until a trusted provider verification path is designed and approved.
 - The public reconciliation RPC is a fail-closed stub and its execution is revoked from application roles. It cannot accept client-supplied provider outcomes.
