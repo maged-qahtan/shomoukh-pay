@@ -35,6 +35,20 @@ The existing `20261130000200_voucher_security_hardening.sql` depends on the vouc
 
 `supabase/tests/service_orders_security_contract_test.sql` is a read-only catalog contract test draft. It is not executed here and does not prove runtime behavior of reserve/capture/release. Full behavior tests require a dedicated disposable isolated database, a verified baseline, reviewed dependencies, and a separately approved isolation/recovery plan.
 
+## Runtime test matrix still required
+
+The catalog test is only a static contract check. Before the remediation can be considered validated, a separate runtime suite must cover at least:
+
+- Independent `YER_OLD` and `YER_NEW` wallets, services, reservations, and ledger entries; reject every wallet/service/settlement currency mismatch without implicit conversion.
+- Reservation idempotency: same key and same request returns the original transaction; same key with changed request data is rejected.
+- Reserve balance invariants, no negative available/held balances, and exact ledger-to-wallet currency equality.
+- Capture is rejected for authenticated clients in every order state; only a future trusted provider-verification path may authorize capture.
+- Release is allowed for a reserved order before execution; post-execution failure/reversal is rejected until trusted verification exists.
+- Case-insensitive rejection of `vch:`/`VCH:` reserved prefixes and secret-like values across all provider/request/result metadata fields.
+- Voucher idempotency and inventory invariants: one purchase per request, no duplicate debit, and no reissue of sold inventory.
+
+These runtime tests are not yet implemented or executed because the dedicated test fixture and the exact voucher-core baseline are not verified. Do not infer a passing result from the catalog test.
+
 ## Required gates before any Supabase test
 
 1. Capture the complete `voucher_core_contract` migration statement from the isolated migration registry and compare it to the live isolated schema.
