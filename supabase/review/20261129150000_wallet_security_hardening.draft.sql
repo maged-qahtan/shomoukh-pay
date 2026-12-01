@@ -173,3 +173,11 @@ REVOKE ALL PRIVILEGES ON TABLE public.wallets, public.wallet_transactions,
   public.deposit_channels, public.deposit_requests, public.services FROM authenticated;
 GRANT SELECT ON TABLE public.wallets, public.wallet_transactions,
   public.deposit_channels, public.deposit_requests, public.services TO authenticated;
+
+
+-- SP-002 finalizer lockdown: this draft must not re-enable direct client capture.
+-- The service-order SECURITY DEFINER owner retains internal execution.
+REVOKE ALL ON FUNCTION private.finalize_reservation(uuid, text, text)
+  FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION public.wallet_finalize_reservation(uuid, text, text)
+  FROM PUBLIC, anon, authenticated, service_role;
