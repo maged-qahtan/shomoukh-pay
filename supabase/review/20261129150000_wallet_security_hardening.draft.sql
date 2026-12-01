@@ -156,12 +156,12 @@ $function$;
 -- execution required by the SECURITY INVOKER public wrappers.
 REVOKE ALL ON FUNCTION private.reserve_funds(uuid, uuid, numeric, text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION private.reserve_funds(uuid, uuid, numeric, text) TO authenticated;
-REVOKE ALL ON FUNCTION private.finalize_reservation(uuid, text, text) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION private.finalize_reservation(uuid, text, text) FROM PUBLIC, anon, authenticated, service_role;
 
--- Public wrappers remain SECURITY INVOKER and callable by authenticated users only.
+-- Public wrappers remain SECURITY INVOKER; only the reserve wrapper is client-callable.
 REVOKE ALL ON FUNCTION public.wallet_reserve(uuid, uuid, numeric, text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.wallet_reserve(uuid, uuid, numeric, text) TO authenticated;
-REVOKE ALL ON FUNCTION public.wallet_finalize_reservation(uuid, text, text) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.wallet_finalize_reservation(uuid, text, text) FROM PUBLIC, anon, authenticated, service_role;
 
 -- Remove anon and broad authenticated table ACLs; restore SELECT only.
 -- Existing RLS policies remain responsible for row-level access.
