@@ -4,7 +4,7 @@
 
 ## Confirmed source-level finding
 
-The historical wallet migration grants `authenticated` EXECUTE on `private.finalize_reservation(uuid,text,text)`. The review-only browser RPC SQL also grants `authenticated` EXECUTE on `public.wallet_finalize_reservation(uuid,text,text)`; that wrapper forwards the caller-supplied action to the private finalizer. The private routine accepts both `capture` and `release`. Therefore the fail-closed guard in `private.service_order_transition_impl` alone does not close the direct capture route.
+Before this remediation, the historical wallet migration granted `authenticated` EXECUTE on `private.finalize_reservation(uuid,text,text)`, and the review-only browser RPC SQL granted `authenticated` EXECUTE on `public.wallet_finalize_reservation(uuid,text,text)`. That wrapper forwarded the caller-supplied action to the private finalizer, which accepts both `capture` and `release`. The branch now revokes those direct paths in the ordered wallet-wrapper migration and updates both review SQL artifacts so they no longer restore client finalizer access.
 
 ## Branch remediation
 
