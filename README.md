@@ -52,4 +52,4 @@ The browser wallet RPC SQL is kept under `supabase/review/` because its timestam
 
 ## Wallet capture ACL hardening
 
-The service-order workflow uses `supabase/migrations/20261130000150_wallet_rpc_wrappers_and_capture_lockdown.sql` to define its wallet RPC wrappers and revoke direct EXECUTE on both private and public finalizer functions from application roles. The public reserve wrapper remains authenticated-only. The corresponding catalog-only contract is `supabase/tests/service_orders_capture_acl_test.sql`; it is not executed by repository file edits.
+The service-order workflow uses `supabase/migrations/20261130000050_wallet_rpc_wrappers_and_capture_lockdown.sql` to define its wallet RPC wrappers and revoke direct EXECUTE on both private and public finalizer functions from application roles. The public reserve wrapper remains authenticated-only. The corresponding catalog-only contract is `supabase/tests/service_orders_capture_acl_test.sql`; it is not executed by repository file edits.
