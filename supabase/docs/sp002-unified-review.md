@@ -11,6 +11,7 @@ Before this remediation, the historical wallet migration granted `authenticated`
 - Added `20261130000050_wallet_rpc_wrappers_and_capture_lockdown.sql` before the voucher migration: it defines the wallet RPC wrappers, keeps reserve callable by authenticated users, and revokes finalizer EXECUTE from PUBLIC, anon, authenticated, and service_role.
 - The migration conditionally revokes the same privileges from the public wrapper if that function exists in the target schema.
 - The service-order implementation is SECURITY DEFINER; its owner can perform its intended internal call while direct application-role execution is revoked. This claim is based on the SQL security model and source definitions, not on a live database execution.
+- Removed the unreachable `so-capture-` branch from the client transition implementation entirely; `completed` remains rejected until trusted provider verification exists.
 - Added `service_orders_capture_acl_test.sql` to assert the finalizer ACLs and deny column-level UPDATE grants on sensitive service-order fields.
 
 ## Other confirmed constraints and unresolved gates
