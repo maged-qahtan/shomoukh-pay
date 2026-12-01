@@ -157,13 +157,11 @@ $function$;
 REVOKE ALL ON FUNCTION private.reserve_funds(uuid, uuid, numeric, text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION private.reserve_funds(uuid, uuid, numeric, text) TO authenticated;
 REVOKE ALL ON FUNCTION private.finalize_reservation(uuid, text, text) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION private.finalize_reservation(uuid, text, text) TO authenticated;
 
 -- Public wrappers remain SECURITY INVOKER and callable by authenticated users only.
 REVOKE ALL ON FUNCTION public.wallet_reserve(uuid, uuid, numeric, text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.wallet_reserve(uuid, uuid, numeric, text) TO authenticated;
 REVOKE ALL ON FUNCTION public.wallet_finalize_reservation(uuid, text, text) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.wallet_finalize_reservation(uuid, text, text) TO authenticated;
 
 -- Remove anon and broad authenticated table ACLs; restore SELECT only.
 -- Existing RLS policies remain responsible for row-level access.
