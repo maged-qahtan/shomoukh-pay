@@ -29,9 +29,8 @@ as $$
 $$;
 
 revoke all on function public.wallet_reserve(uuid, uuid, numeric, text) from public, anon;
-revoke all on function public.wallet_finalize_reservation(uuid, text, text) from public, anon;
+revoke all on function public.wallet_finalize_reservation(uuid, text, text) from public, anon, authenticated, service_role; -- internal-only; never grant client capture
 grant execute on function public.wallet_reserve(uuid, uuid, numeric, text) to authenticated;
-grant execute on function public.wallet_finalize_reservation(uuid, text, text) to authenticated;
 
 -- RLS does not protect TRUNCATE and must not be paired with broad direct write grants.
 -- Clients read only; all balance/ledger mutations go through the atomic RPC routines.
