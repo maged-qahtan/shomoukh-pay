@@ -48,3 +48,8 @@ See [supabase/docs/sp002-remediation-notes.md](supabase/docs/sp002-remediation-n
 This review branch restores migration files to the versions recorded in the database registry and documents historical drift and security recommendations. See [supabase/docs/migration-history-and-security-review.md](supabase/docs/migration-history-and-security-review.md).
 
 The browser wallet RPC SQL is kept under `supabase/review/` because its timestamp is not present in the migration registry; live wrapper functions do exist, so registry absence alone does not prove it was never applied. The security-hardening SQL is a draft only, remains isolated under `supabase/review/`, and must not be applied without separate review and explicit approval.
+
+
+## Wallet capture ACL hardening
+
+The service-order workflow uses `supabase/migrations/20261130000150_wallet_rpc_wrappers_and_capture_lockdown.sql` to define its wallet RPC wrappers and revoke direct EXECUTE on both private and public finalizer functions from application roles. The public reserve wrapper remains authenticated-only. The corresponding catalog-only contract is `supabase/tests/service_orders_capture_acl_test.sql`; it is not executed by repository file edits.
