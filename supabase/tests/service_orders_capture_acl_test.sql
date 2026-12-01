@@ -33,17 +33,22 @@ BEGIN
     END IF;
   END IF;
 
-  IF pg_catalog.has_column_privilege('authenticated', 'public.service_orders', 'status', 'UPDATE')
-     OR pg_catalog.has_column_privilege('authenticated', 'public.service_orders', 'wallet_transaction_id', 'UPDATE')
-     OR pg_catalog.has_column_privilege('authenticated', 'public.service_orders', 'provider_response', 'UPDATE') THEN
-    RAISE EXCEPTION 'FAIL: authenticated has column-level service_orders update privilege';
-  END IF;
+  FOREACH v_role IN ARRAY ARRAY['anon','authenticated','service_role'] LOOP
+    IF pg_catalog.has_table_privilege(v_role, 'public.service_orders', 'INSERT')
+       OR pg_catalog.has_table_privilege(v_role, 'public.service_orders', 'UPDATE')
+       OR pg_catalog.has_table_privilege(v_role, 'public.service_orders', 'DELETE')
+       OR pg_catalog.has_table_privilege(v_role, 'public.service_orders', 'TRUNCATE')
+       OR pg_catalog.has_table_privilege(v_role, 'public.service_orders', 'REFERENCES')
+       OR pg_catalog.has_table_privilege(v_role, 'public.service_orders', 'TRIGGER') THEN
+      RAISE EXCEPTION 'FAIL: % has direct service_orders table write/DDL privileges', v_role;
+    END IF;
 
-  IF pg_catalog.has_column_privilege('anon', 'public.service_orders', 'status', 'UPDATE')
-     OR pg_catalog.has_column_privilege('anon', 'public.service_orders', 'wallet_transaction_id', 'UPDATE')
-     OR pg_catalog.has_column_privilege('anon', 'public.service_orders', 'provider_response', 'UPDATE') THEN
-    RAISE EXCEPTION 'FAIL: anon has column-level service_orders update privilege';
-  END IF;
+    IF pg_catalog.has_any_column_privilege(v_role, 'public.service_orders', 'INSERT')
+       OR pg_catalog.has_any_column_privilege(v_role, 'public.service_orders', 'UPDATE')
+       OR pg_catalog.has_any_column_privilege(v_role, 'public.service_orders', 'REFERENCES') THEN
+      RAISE EXCEPTION 'FAIL: % has column-level service_orders write privileges', v_role;
+    END IF;
+  END LOOP;
 
   RAISE NOTICE 'PASS: direct finalizer execution and sensitive service-order column writes are denied to application roles';
 END;
