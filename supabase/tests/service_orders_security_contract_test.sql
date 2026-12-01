@@ -66,6 +66,11 @@ BEGIN
     RAISE EXCEPTION 'FAIL: reversal is not fail-closed';
   END IF;
 
+  IF position('so-capture-' IN v_transition) > 0
+     OR position('''capture''' IN v_transition) > 0 THEN
+    RAISE EXCEPTION 'FAIL: client transition implementation still contains a capture branch';
+  END IF;
+
   v_reconciliation := pg_catalog.pg_get_functiondef(
     'public.service_order_record_reconciliation(uuid,text,text,text,text,text,text,jsonb,text,timestamptz)'::pg_catalog.regprocedure
   );
