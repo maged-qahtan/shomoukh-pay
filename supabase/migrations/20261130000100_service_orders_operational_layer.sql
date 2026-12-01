@@ -272,16 +272,6 @@ BEGIN
    UPDATE public.service_orders SET status='executing',updated_at=pg_catalog.now() WHERE id=v_order.id;
    RETURN v_order.wallet_transaction_id;
  END IF;
- IF p_target_status='completed' AND v_order.status='executing' THEN
-   IF v_order.wallet_transaction_id IS NULL THEN RAISE EXCEPTION 'Missing original reservation UUID' USING ERRCODE='55000'; END IF;
-   v_internal_key:='so-capture-'||pg_catalog.md5(v_order.id::text||':'||v_order.wallet_transaction_id::text);
-   v_finalization_id:=public.wallet_finalize_reservation(v_order.wallet_transaction_id,'capture',v_internal_key);
-   UPDATE public.service_orders SET status='completed',
-     result_payload=COALESCE(result_payload,'{}'::jsonb)||pg_catalog.jsonb_build_object(
-       'final_action','capture','finalization_transaction_id',v_finalization_id),
-     updated_at=pg_catalog.now() WHERE id=v_order.id;
-   RETURN v_finalization_id;
- END IF;
  IF p_target_status = 'failed' AND v_order.status = 'reserved' THEN
    IF v_order.wallet_transaction_id IS NULL THEN RAISE EXCEPTION 'Missing original reservation UUID' USING ERRCODE='55000'; END IF;
    v_internal_key:='so-release-'||pg_catalog.md5(v_order.id::text||':'||v_order.wallet_transaction_id::text);
