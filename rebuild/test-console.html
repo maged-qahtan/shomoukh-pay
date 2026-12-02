@@ -92,7 +92,7 @@ $('attack').onclick=async()=>{
     }
     try{await api('/rest/v1/rpc/worker_capture_order','POST',{p_order_id:crypto.randomUUID()});log('FAIL: client could invoke capture')}
     catch(e){log('PASS: client cannot invoke capture ('+e.message+')')}
-    try{await api('/rest/v1/wallet_core.wallets','PATCH',{available_minor:999999999});log('FAIL: direct wallet mutation allowed')}
+    try{await api('/rest/v1/my_wallets?currency=eq.YER_OLD','PATCH',{available_minor:999999999});log('FAIL: direct wallet mutation allowed')}
     catch(e){log('PASS: direct wallet mutation denied ('+e.message+')')}
   }catch(e){log('ATTACK TEST ERROR: '+e.message)}
 };
