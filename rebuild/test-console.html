@@ -76,9 +76,12 @@ async function cycle(currency,amount){
   await api('/rest/v1/rpc/release_order','POST',{p_order_id:id1,p_idempotency_key:releaseKey});
   const afterRows=await api('/rest/v1/my_wallets?select=currency,available_minor,reserved_minor');
   const after=afterRows.find(x=>x.currency===currency);
-  if(String(after.available_minor)!==String(before.available_minor)||String(after.reserved_minor)!==String(before.reserved_minor))
-    throw new Error(currency+': balance did not return to its exact starting values');
-  log(currency+' release + duplicate release + exact balance restoration PASS');
+  for(const start of beforeRows){
+    const end=afterRows.find(x=>x.currency===start.currency);
+    if(!end||String(end.available_minor)!==String(start.available_minor)||String(end.reserved_minor)!==String(start.reserved_minor))
+      throw new Error(currency+': currency isolation / exact balance restoration failed for '+start.currency);
+  }
+  log(currency+' release + duplicate release + both-currency isolation PASS');
 }
 $('run').onclick=async()=>{
   $('log').textContent='';
@@ -94,10 +97,14 @@ $('attack').onclick=async()=>{
   $('log').textContent='';
   try{
     if(!accessToken) throw new Error('Sign in first');
-    for(const amount of [0,-1]){
+    for(const amount of [0,-1,null]){
       try{await api('/rest/v1/rpc/reserve_order','POST',{p_idempotency_key:crypto.randomUUID(),p_service_code:'TAMPER',p_currency:'YER_OLD',p_amount_minor:amount});log('FAIL: accepted amount '+amount)}
       catch(e){log('PASS: rejected amount '+amount+' ('+e.message+')')}
     }
+    try{await api('/rest/v1/rpc/reserve_order','POST',{p_idempotency_key:crypto.randomUUID(),p_service_code:'TAMPER',p_currency:'USD',p_amount_minor:1});log('FAIL: accepted unsupported currency')}
+    catch(e){log('PASS: rejected unsupported currency ('+e.message+')')}
+    try{await api('/rest/v1/rpc/reserve_order','POST',{p_idempotency_key:null,p_service_code:'TAMPER',p_currency:'YER_OLD',p_amount_minor:1});log('FAIL: accepted empty idempotency key')}
+    catch(e){log('PASS: rejected empty idempotency key ('+e.message+')')}
     try{await api('/rest/v1/rpc/worker_capture_order','POST',{p_order_id:crypto.randomUUID()});log('FAIL: client could invoke capture')}
     catch(e){log('PASS: client cannot invoke capture ('+e.message+')')}
     try{await api('/rest/v1/my_wallets?currency=eq.YER_OLD','PATCH',{available_minor:999999999});log('FAIL: direct wallet mutation allowed')}
