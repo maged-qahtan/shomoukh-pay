@@ -124,7 +124,7 @@ begin
   if p_service_code is null or length(btrim(p_service_code)) not between 1 and 80 then
     raise exception 'invalid_service_code' using errcode='22023';
   end if;
-  if p_currency not in ('YER_OLD','YER_NEW') then raise exception 'invalid_currency' using errcode='22023'; end if;
+  if p_currency is null or p_currency not in ('YER_OLD','YER_NEW') then raise exception 'invalid_currency' using errcode='22023'; end if;
   if p_amount_minor is null or p_amount_minor <= 0 then raise exception 'invalid_amount' using errcode='22023'; end if;
 
   v_fingerprint := p_service_code || ':' || p_currency || ':' || p_amount_minor::text;
@@ -225,7 +225,7 @@ declare
   v_order wallet_core.service_orders%rowtype;
   v_proof wallet_core.payment_proofs%rowtype;
 begin
-  if current_user <> 'service_role' then raise exception 'worker_only' using errcode='42501'; end if;
+  if coalesce(current_setting('request.jwt.claim.role', true), '') <> 'service_role' then raise exception 'worker_only' using errcode='42501'; end if;
   select * into v_order from wallet_core.service_orders where id=p_order_id for update;
   if not found then raise exception 'order_not_found' using errcode='P0002'; end if;
   if v_order.status <> 'executing' then raise exception 'order_not_executing' using errcode='55000'; end if;
