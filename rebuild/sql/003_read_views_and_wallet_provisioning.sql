@@ -1,6 +1,8 @@
 -- Read-only API views and isolated wallet provisioning.
 begin;
 
+grant usage on schema wallet_core to service_role;
+
 create or replace view public.my_wallets with (security_invoker = true) as
 select currency, available_minor, reserved_minor, created_at, updated_at
 from wallet_core.wallets
@@ -36,12 +38,13 @@ end;
 $$;
 
 create or replace function public.worker_provision_user_wallets(p_user_id uuid)
-returns void language sql security definer
+returns void language sql security invoker
 set search_path = pg_catalog, wallet_core
 as $$ select wallet_core.provision_user_wallets(p_user_id); $$;
 
 revoke all on function wallet_core.provision_user_wallets(uuid) from public, anon, authenticated;
 revoke all on function public.worker_provision_user_wallets(uuid) from public, anon, authenticated;
+grant execute on function wallet_core.provision_user_wallets(uuid) to service_role;
 grant execute on function public.worker_provision_user_wallets(uuid) to service_role;
 
 commit;
