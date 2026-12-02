@@ -1,6 +1,8 @@
 -- Worker lifecycle and public RPC boundary for clean core v1.
 begin;
 
+grant usage on schema wallet_core to service_role;
+
 alter table wallet_core.payment_proofs
   add column outcome text not null default 'success'
   check (outcome in ('success','failure'));
@@ -124,37 +126,37 @@ $$;
 -- PostgREST-facing wrappers. The wallet_core schema remains unexposed.
 create or replace function public.reserve_order(
   p_idempotency_key uuid,p_service_code text,p_currency text,p_amount_minor bigint
-) returns uuid language sql security definer
+) returns uuid language sql security invoker
 set search_path = pg_catalog, wallet_core
 as $$ select wallet_core.reserve_order(p_idempotency_key,p_service_code,p_currency,p_amount_minor); $$;
 
 create or replace function public.release_order(
   p_order_id uuid,p_idempotency_key uuid
-) returns void language sql security definer
+) returns void language sql security invoker
 set search_path = pg_catalog, wallet_core
 as $$ select wallet_core.release_order(p_order_id,p_idempotency_key); $$;
 
 create or replace function public.worker_start_order_execution(p_order_id uuid)
-returns void language sql security definer
+returns void language sql security invoker
 set search_path = pg_catalog, wallet_core
 as $$ select wallet_core.start_order_execution(p_order_id); $$;
 
 create or replace function public.worker_record_provider_proof(
   p_order_id uuid,p_provider_code text,p_provider_reference text,
   p_evidence_digest text,p_outcome text
-) returns void language sql security definer
+) returns void language sql security invoker
 set search_path = pg_catalog, wallet_core
 as $$ select wallet_core.record_verified_provider_proof(
   p_order_id,p_provider_code,p_provider_reference,p_evidence_digest,p_outcome
 ); $$;
 
 create or replace function public.worker_capture_order(p_order_id uuid)
-returns void language sql security definer
+returns void language sql security invoker
 set search_path = pg_catalog, wallet_core
 as $$ select wallet_core.capture_verified_order(p_order_id); $$;
 
 create or replace function public.worker_release_failed_order(p_order_id uuid)
-returns void language sql security definer
+returns void language sql security invoker
 set search_path = pg_catalog, wallet_core
 as $$ select wallet_core.release_failed_order(p_order_id); $$;
 
@@ -171,6 +173,9 @@ revoke all on function public.worker_release_failed_order(uuid) from public, ano
 
 grant execute on function public.reserve_order(uuid,text,text,bigint) to authenticated;
 grant execute on function public.release_order(uuid,uuid) to authenticated;
+grant execute on function wallet_core.start_order_execution(uuid) to service_role;
+grant execute on function wallet_core.record_verified_provider_proof(uuid,text,text,text,text) to service_role;
+grant execute on function wallet_core.release_failed_order(uuid) to service_role;
 grant execute on function public.worker_start_order_execution(uuid) to service_role;
 grant execute on function public.worker_record_provider_proof(uuid,text,text,text,text) to service_role;
 grant execute on function public.worker_capture_order(uuid) to service_role;
