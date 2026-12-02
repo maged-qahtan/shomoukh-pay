@@ -60,6 +60,10 @@ $('login').onclick=async()=>{
 };
 async function cycle(currency,amount){
   if(!Number.isSafeInteger(amount)||amount<=0) throw new Error(currency+': invalid local amount');
+  const beforeRows=await api('/rest/v1/my_wallets?select=currency,available_minor,reserved_minor');
+  const before=beforeRows.find(x=>x.currency===currency);
+  if(!before) throw new Error(currency+': wallet is not provisioned');
+  if(Number(before.available_minor)<amount) throw new Error(currency+': insufficient test funds');
   const idem=crypto.randomUUID();
   const args={p_idempotency_key:idem,p_service_code:'TEST_ONLY',p_currency:currency,p_amount_minor:amount};
   const first=await api('/rest/v1/rpc/reserve_order','POST',args);
@@ -70,7 +74,11 @@ async function cycle(currency,amount){
   const releaseKey=crypto.randomUUID();
   await api('/rest/v1/rpc/release_order','POST',{p_order_id:id1,p_idempotency_key:releaseKey});
   await api('/rest/v1/rpc/release_order','POST',{p_order_id:id1,p_idempotency_key:releaseKey});
-  log(currency+' release + duplicate release PASS');
+  const afterRows=await api('/rest/v1/my_wallets?select=currency,available_minor,reserved_minor');
+  const after=afterRows.find(x=>x.currency===currency);
+  if(String(after.available_minor)!==String(before.available_minor)||String(after.reserved_minor)!==String(before.reserved_minor))
+    throw new Error(currency+': balance did not return to its exact starting values');
+  log(currency+' release + duplicate release + exact balance restoration PASS');
 }
 $('run').onclick=async()=>{
   $('log').textContent='';
