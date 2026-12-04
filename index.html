@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Shomoukh Pay — طريقة أوضح لإدارة الرصيد وطلب الخدمات الرقمية وشراء القسائم.">
+  <title>Shomoukh Pay | ادفع بثقة، تحكم بوضوح</title>
+  <style>
+    :root{
+      --ink:#071a2d;
+      --navy:#092640;
+      --navy-2:#0d3553;
+      --muted:#607187;
+      --line:#dce7ee;
+      --paper:#f6fafb;
+      --white:#fff;
+      --gold:#d7a94b;
+      --gold-soft:#f8edcf;
+      --teal:#18b7a2;
+      --shadow:0 24px 70px rgba(9,38,64,.14);
+      --radius:24px;
+      font-family: Tahoma, "Segoe UI", Arial, sans-serif;
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{margin:0;color:var(--ink);background:var(--paper);line-height:1.75}
+    a{color:inherit;text-decoration:none}
+    .container{width:min(1140px,calc(100% - 40px));margin:auto}
+    .topbar{background:var(--navy);color:#dcecf4;font-size:13px}
+    .topbar .container{display:flex;justify-content:space-between;gap:20px;padding:9px 0}
+    .topbar strong{color:#fff}
+    .nav{background:rgba(246,250,251,.88);backdrop-filter:blur(16px);position:sticky;top:0;z-index:20;border-bottom:1px solid rgba(220,231,238,.8)}
+    .nav-inner{display:flex;align-items:center;justify-content:space-between;min-height:78px;gap:24px}
+    .brand{display:flex;align-items:center;gap:12px;font-weight:800;letter-spacing:-.3px}
+    .brand-mark{width:42px;height:42px;border-radius:14px;background:linear-gradient(145deg,var(--gold),#f2d58a);display:grid;place-items:center;color:var(--navy);box-shadow:0 10px 22px rgba(215,169,75,.25)}
+    .brand-mark svg{width:24px;height:24px}
+    .brand small{display:block;color:var(--muted);font-size:10px;line-height:1;font-weight:600;margin-top:2px}
+    .nav-links{display:flex;gap:28px;color:#476178;font-size:14px;font-weight:700}
+    .nav-links a:hover{color:var(--navy)}
+    .button{display:inline-flex;align-items:center;justify-content:center;gap:9px;border:0;border-radius:13px;padding:13px 20px;font:inherit;font-size:14px;font-weight:800;cursor:pointer;transition:.2s ease}
+    .button-primary{background:var(--gold);color:var(--navy);box-shadow:0 11px 22px rgba(215,169,75,.22)}
+    .button-primary:hover{transform:translateY(-2px);background:#e7bd60}
+    .button-dark{background:var(--navy);color:#fff}
+    .button-dark:hover{transform:translateY(-2px);background:#103958}
+    .button-ghost{background:transparent;color:var(--navy);border:1px solid #c4d5df}
+    .hero{position:relative;overflow:hidden;padding:78px 0 100px;background:linear-gradient(135deg,#f7fbfc 0%,#edf7f8 55%,#fff8eb 100%)}
+    .hero:before,.hero:after{content:"";position:absolute;border-radius:999px;filter:blur(1px);pointer-events:none}
+    .hero:before{width:520px;height:520px;left:-220px;top:-290px;background:radial-gradient(circle,rgba(24,183,162,.16),transparent 68%)}
+    .hero:after{width:500px;height:500px;right:-240px;bottom:-320px;background:radial-gradient(circle,rgba(215,169,75,.2),transparent 65%)}
+    .hero-grid{display:grid;grid-template-columns:1.05fr .95fr;align-items:center;gap:64px;position:relative;z-index:1}
+    .eyebrow{display:inline-flex;align-items:center;gap:8px;color:#087f76;background:#e2f7f3;border:1px solid #c2eee6;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:800;margin-bottom:18px}
+    .eyebrow i{width:7px;height:7px;background:var(--teal);border-radius:50%;display:block}
+    h1{font-size:clamp(38px,5vw,68px);line-height:1.12;letter-spacing:-2.5px;margin:0 0 20px;color:var(--navy)}
+    h1 span{color:#a57518}
+    .hero-copy{font-size:18px;color:var(--muted);max-width:580px;margin:0 0 30px}
+    .actions{display:flex;gap:12px;flex-wrap:wrap}
+    .micro-trust{display:flex;gap:22px;flex-wrap:wrap;margin-top:27px;color:#647b8c;font-size:12px;font-weight:700}
+    .micro-trust span{display:flex;align-items:center;gap:7px}.micro-trust b{color:var(--teal);font-size:16px}
+    .visual{position:relative;min-height:470px;display:grid;place-items:center}
+    .orb{position:absolute;width:390px;height:390px;border-radius:50%;background:linear-gradient(145deg,#0a2a45,#174d68);box-shadow:var(--shadow);transform:rotate(-13deg)}
+    .orb:after{content:"";position:absolute;inset:17px;border:1px solid rgba(255,255,255,.15);border-radius:50%}
+    .phone{position:relative;width:245px;height:430px;border:8px solid #071b2d;border-radius:35px;background:#f4f8fa;box-shadow:0 28px 55px rgba(5,24,41,.3);overflow:hidden;transform:rotate(6deg)}
+    .phone-top{height:35px;background:#071b2d;display:flex;align-items:center;justify-content:center}.notch{width:76px;height:16px;background:#000;border-radius:0 0 12px 12px}
+    .phone-content{padding:18px 16px}.phone-brand{font-size:11px;font-weight:800;color:#607187}.phone-title{font-size:22px;font-weight:900;color:var(--navy);margin-top:12px}.balance-card{margin-top:18px;background:linear-gradient(145deg,var(--navy),#166273);color:#fff;border-radius:18px;padding:18px}.balance-card small{opacity:.72;font-size:10px}.balance{font-size:26px;font-weight:900;margin:5px 0 17px;direction:ltr;text-align:right}.balance-card .pill{display:inline-block;background:rgba(255,255,255,.14);border-radius:8px;padding:3px 8px;font-size:9px}.phone-row{display:flex;gap:8px;margin-top:15px}.phone-action{height:62px;flex:1;border-radius:14px;background:#fff;border:1px solid #e0e9ed;text-align:center;padding:9px 3px;font-size:10px;color:#446074}.phone-action b{display:block;font-size:17px;color:var(--gold);line-height:1.1}.float-card{position:absolute;bottom:38px;left:15px;width:170px;background:#fff;border:1px solid #e7edf0;border-radius:18px;padding:15px;box-shadow:0 18px 40px rgba(7,29,48,.16);transform:rotate(-8deg)}.float-card small{color:var(--muted);font-size:10px}.float-card strong{display:block;color:var(--navy);font-size:18px}.float-card .positive{color:#0a9a83;font-size:11px;font-weight:800}
+    .strip{background:#fff;border-bottom:1px solid var(--line);border-top:1px solid var(--line)}.strip-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:25px;padding:24px 0}.strip-item{display:flex;align-items:center;gap:13px}.strip-icon{width:42px;height:42px;border-radius:13px;background:var(--gold-soft);display:grid;place-items:center;color:#a57518;font-weight:900}.strip-item b{font-size:14px}.strip-item span{display:block;color:var(--muted);font-size:12px}
+    section{padding:94px 0}.section-head{max-width:620px;margin-bottom:40px}.section-kicker{color:#a57518;font-size:12px;font-weight:900;letter-spacing:1px}.section-head h2{font-size:clamp(29px,4vw,44px);line-height:1.2;letter-spacing:-1px;color:var(--navy);margin:9px 0 12px}.section-head p{color:var(--muted);margin:0}
+    .features{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}.feature{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:27px;transition:.2s ease}.feature:hover{transform:translateY(-5px);box-shadow:0 16px 35px rgba(9,38,64,.08)}.feature-icon{width:48px;height:48px;display:grid;place-items:center;border-radius:15px;background:#e5f7f4;color:#078a7e;margin-bottom:20px;font-size:22px}.feature:nth-child(2) .feature-icon{background:#fff2d8;color:#a57518}.feature:nth-child(3) .feature-icon{background:#e8eef8;color:#35618a}.feature h3{font-size:18px;margin:0 0 8px;color:var(--navy)}.feature p{font-size:14px;color:var(--muted);margin:0}
+    .dark-section{background:var(--navy);color:#fff;position:relative;overflow:hidden}.dark-section:before{content:"";position:absolute;width:520px;height:520px;left:-190px;top:-250px;border-radius:50%;background:radial-gradient(circle,rgba(24,183,162,.25),transparent 70%)}.dark-section .section-head{position:relative}.dark-section .section-kicker{color:#e3bb68}.dark-section .section-head h2{color:#fff}.dark-section .section-head p{color:#b5c8d2}.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;position:relative}.step{border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);border-radius:22px;padding:26px}.step-num{display:block;color:#e3bb68;font-size:34px;font-weight:900;line-height:1;margin-bottom:20px}.step h3{margin:0 0 8px;font-size:18px}.step p{margin:0;color:#b5c8d2;font-size:14px}
+    .cta{padding:70px 0}.cta-card{background:linear-gradient(120deg,#e8f8f5,#fff4db);border:1px solid #d4e9e7;border-radius:30px;padding:45px;display:flex;align-items:center;justify-content:space-between;gap:35px}.cta-card h2{color:var(--navy);font-size:clamp(27px,4vw,42px);line-height:1.2;margin:0 0 10px}.cta-card p{color:var(--muted);margin:0;max-width:570px}.lead-form{display:flex;gap:9px;min-width:min(100%,430px)}.lead-form input{min-width:0;flex:1;border:1px solid #cbdde1;border-radius:12px;padding:13px 15px;font:inherit;background:#fff;outline:none}.lead-form input:focus{border-color:var(--teal);box-shadow:0 0 0 3px rgba(24,183,162,.12)}.form-note{font-size:11px;color:var(--muted);margin-top:8px}
+    footer{background:#061725;color:#a9bfca;padding:33px 0 22px}.footer-main{display:flex;justify-content:space-between;gap:25px;align-items:center}.footer-brand{color:#fff}.footer-brand small{display:block;color:#839ca9;font-size:11px}.footer-links{display:flex;gap:20px;font-size:12px}.footer-links a:hover{color:#fff}.copyright{font-size:11px;color:#718b98;border-top:1px solid rgba(255,255,255,.1);padding-top:18px;margin-top:25px}
+    @media(max-width:850px){.nav-links{display:none}.hero-grid{grid-template-columns:1fr;gap:20px}.hero{padding-top:55px}.visual{min-height:440px}.features,.steps{grid-template-columns:1fr}.cta-card{display:block;padding:32px}.lead-form{margin-top:25px}.strip-grid{grid-template-columns:1fr;gap:14px}}
+    @media(max-width:520px){.container{width:min(100% - 28px,1140px)}.topbar .container{font-size:11px}.topbar .container span:last-child{display:none}.nav-inner{min-height:68px}.nav .button{padding:10px 13px;font-size:12px}.hero{padding-bottom:55px}h1{letter-spacing:-1.5px}.hero-copy{font-size:16px}.visual{min-height:390px;transform:scale(.88);margin:-20px 0}.orb{width:340px;height:340px}.phone{width:220px;height:390px}.cta-card{padding:26px 21px}.lead-form{display:block}.lead-form input,.lead-form .button{width:100%}.lead-form .button{margin-top:8px}.footer-main{display:block}.footer-links{margin-top:18px}}
+  </style>
+</head>
+<body>
+  <div class="topbar"><div class="container"><span><strong>Shomoukh Pay</strong> — تجربة دفع أكثر وضوحًا</span><span>محفظة رقمية وخدمات يومية في مكان واحد</span></div></div>
+  <header class="nav"><div class="container nav-inner">
+    <a class="brand" href="#top" aria-label="Shomoukh Pay">
+      <span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 17.5 12 4l7 13.5"/><path d="M8.2 14h7.6M9.8 10.8h4.4"/></svg></span>
+      <span>Shomoukh Pay<small>ادفع بثقة، تحكم بوضوح</small></span>
+    </a>
+    <nav class="nav-links" aria-label="التنقل"><a href="#why">لماذا Shomoukh؟</a><a href="#how">كيف يعمل؟</a><a href="#contact">تواصل معنا</a></nav>
+    <a class="button button-primary" href="#contact">ابدأ الآن <span>←</span></a>
+  </div></header>
+
+  <main id="top">
+    <section class="hero"><div class="container hero-grid">
+      <div>
+        <div class="eyebrow"><i></i> منظومة دفع مصممة للاستخدام اليومي</div>
+        <h1>أموالك اليومية،<br><span>بوضوح أكبر.</span></h1>
+        <p class="hero-copy">Shomoukh Pay يمنحك طريقة أبسط لإدارة رصيدك، طلب الخدمات الرقمية، وشراء القسائم — من تجربة واحدة منظمة وآمنة.</p>
+        <div class="actions"><a class="button button-dark" href="#contact">سجّل اهتمامك <span>←</span></a><a class="button button-ghost" href="#why">اكتشف المزايا</a></div>
+        <div class="micro-trust"><span><b>✓</b> تجربة عربية واضحة</span><span><b>✓</b> عمليات قابلة للتتبع</span><span><b>✓</b> مصممة للنمو</span></div>
+      </div>
+      <div class="visual" aria-label="تصور لواجهة المحفظة الرقمية">
+        <div class="orb"></div>
+        <div class="phone"><div class="phone-top"><div class="notch"></div></div><div class="phone-content"><div class="phone-brand">SHOMOUKH PAY</div><div class="phone-title">مرحبًا بك</div><div class="balance-card"><small>الرصيد المتاح</small><div class="balance">24,850.00</div><span class="pill">YER · محفظة رئيسية</span></div><div class="phone-row"><div class="phone-action"><b>↗</b>تحويل</div><div class="phone-action"><b>+</b>إضافة رصيد</div><div class="phone-action"><b>▣</b>قسائم</div></div></div></div>
+        <div class="float-card"><small>آخر عملية</small><strong>+ 1,250</strong><span class="positive">تمت بنجاح · الآن</span></div>
+      </div>
+    </div></section>
+
+    <div class="strip"><div class="container strip-grid"><div class="strip-item"><div class="strip-icon">↗</div><div><b>تحكم أسهل</b><span>تابع رصيدك وعملياتك من مكان واحد</span></div></div><div class="strip-item"><div class="strip-icon">◇</div><div><b>وضوح في كل خطوة</b><span>تفاصيل مفهومة قبل تأكيد العملية</span></div></div><div class="strip-item"><div class="strip-icon">✓</div><div><b>جاهز للخدمات</b><span>اطلب الخدمة أو القسيمة التي تحتاجها</span></div></div></div></div>
+
+    <section id="why"><div class="container"><div class="section-head"><div class="section-kicker">لماذا Shomoukh Pay؟</div><h2>تجربة مالية عملية، بدون تعقيد زائد</h2><p>نبني الأدوات حول ما تحتاجه فعلًا: رؤية أفضل، خطوات أقل، وإحساس أكبر بالتحكم.</p></div><div class="features"><article class="feature"><div class="feature-icon">◉</div><h3>محفظة منظمة</h3><p>اعرف رصيدك وحركة عملياتك بوضوح، مع تجربة تساعدك على اتخاذ القرار بسرعة.</p></article><article class="feature"><div class="feature-icon">✦</div><h3>خدمات في مكان واحد</h3><p>اطلب الخدمات الرقمية واشترِ القسائم من مسار واحد بدل التنقل بين حلول متفرقة.</p></article><article class="feature"><div class="feature-icon">⌁</div><h3>بنية قابلة للتوسع</h3><p>أساس تقني مصمم ليتطور مع احتياجات المستخدمين والشركاء والخدمات الجديدة.</p></article></div></div></section>
+
+    <section class="dark-section" id="how"><div class="container"><div class="section-head"><div class="section-kicker">كيف يعمل؟</div><h2>من أول خطوة إلى العملية المكتملة</h2><p>مسار واضح يساعدك على البدء، المتابعة، والعودة إلى تفاصيلك متى احتجت.</p></div><div class="steps"><article class="step"><span class="step-num">01</span><h3>أنشئ محفظتك</h3><p>ابدأ بحسابك وأضف بياناتك الأساسية بطريقة بسيطة ومباشرة.</p></article><article class="step"><span class="step-num">02</span><h3>اختر ما تحتاجه</h3><p>تصفح الخدمات والقسائم المتاحة واختر العملية المناسبة لرصيدك.</p></article><article class="step"><span class="step-num">03</span><h3>تابع النتيجة</h3><p>احصل على حالة واضحة للعملية واحتفظ بتفاصيلها للرجوع إليها.</p></article></div></div></section>
+
+    <section class="cta" id="contact"><div class="container"><div class="cta-card"><div><h2>كن من أوائل مستخدمي Shomoukh Pay</h2><p>اترك وسيلة تواصلك وسنشاركك آخر التحديثات وموعد الإطلاق أو فرص التجربة المتاحة.</p><div class="form-note">لن نستخدم بياناتك إلا للتواصل بخصوص Shomoukh Pay.</div></div><form class="lead-form" id="leadForm"><input id="email" type="email" placeholder="بريدك الإلكتروني" aria-label="بريدك الإلكتروني" required><button class="button button-primary" type="submit">سجّل اهتمامي</button><div id="formMessage" role="status" aria-live="polite"></div></form></div></div></section>
+  </main>
+
+  <footer><div class="container"><div class="footer-main"><a class="brand footer-brand" href="#top"><span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 17.5 12 4l7 13.5"/><path d="M8.2 14h7.6M9.8 10.8h4.4"/></svg></span><span>Shomoukh Pay<small>بُنيت لتبسيط الدفع اليومي</small></span></a><div class="footer-links"><a href="#why">المزايا</a><a href="#how">طريقة العمل</a><a href="#contact">تواصل معنا</a><a href="./tools/wallet-test/">بيئة الاختبار</a></div></div><div class="copyright">© 2026 Shomoukh Pay. جميع الحقوق محفوظة.</div></div></footer>
+  <script>
+    const form = document.getElementById('leadForm');
+    const message = document.getElementById('formMessage');
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const email = document.getElementById('email').value.trim();
+      if (!email) return;
+      message.textContent = 'تم تسجيل اهتمامك — شكرًا لك.';
+      message.style.cssText = 'flex-basis:100%;color:#087f76;font-size:12px;font-weight:800;margin-top:4px';
+      form.reset();
+    });
+  </script>
+</body>
+</html>
