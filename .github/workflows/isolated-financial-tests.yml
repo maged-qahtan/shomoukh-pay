@@ -38,3 +38,7 @@ jobs:
         working-directory: supplier-prototype
       - run: npm run browser
         working-directory: supplier-prototype
+      - name: Audit dependencies
+        if: always()
+        run: npm audit --audit-level=high
+        working-directory: supplier-prototype
