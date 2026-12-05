@@ -4,7 +4,7 @@ export PGHOST=127.0.0.1 PGPORT=5432 PGUSER=postgres PGDATABASE=shomoukh_ci PGPAS
 p(){ psql -X -v ON_ERROR_STOP=1 "$@"; }
 [[ "$(p -Atc 'select current_database()')" == shomoukh_ci ]]
 p -f tests/isolated/bootstrap.sql
-for f in supplier_core_schema_draft.sql supplier_order_engine.draft.sql supplier_delivery.draft.sql supplier_management.draft.sql; do
+for f in supplier_core_schema_draft.sql supplier_order_engine.draft.sql supplier_delivery.draft.sql supplier_management.draft.sql supplier_onboarding_withdrawals.draft.sql; do
  sed -E 's/^rollback;.*$/commit;/' "supabase/review/$f" | p
 done
 p -f tests/isolated/fixture.sql
@@ -37,3 +37,11 @@ p -Atc "select set_config('test.uid','$b',false); select count(*) from supplier_
 if p -c "select set_config('test.uid','$b',false); select supplier_core.manage_network('00000000-0000-4000-8000-000000000021','Forbidden','YER_OLD')"; then exit 1; fi
 p -Atc "select set_config('test.uid','$a',false); select supplier_core.import_voucher('$pkg',gen_random_uuid(),decode(repeat('ab',32),'hex'),decode('abcd','hex'))" | tail -1 | grep -qx f
 echo 'supplier isolation and duplicate import assertions passed'
+
+sid=00000000-0000-4000-8000-000000000021
+wid=$(p -Atc "select set_config('test.uid','$a',false); select supplier_core.request_withdrawal('$sid','YER_OLD',450,'withdraw-001')" | tail -1)
+[[ "$(p -Atc "select set_config('test.uid','$a',false); select supplier_core.request_withdrawal('$sid','YER_OLD',450,'withdraw-001')" | tail -1)" == "$wid" ]]
+if p -c "select set_config('test.uid','$a',false); select supplier_core.request_withdrawal('$sid','YER_OLD',1,'withdraw-002')"; then exit 1; fi
+p -c "select supplier_core.review_withdrawal('$wid',false)"
+p -c "select set_config('test.uid','$a',false); select supplier_core.request_withdrawal('$sid','YER_OLD',450,'withdraw-003')"
+echo 'withdrawal limit, retry and rejection assertions passed'
