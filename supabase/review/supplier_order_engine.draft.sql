@@ -35,7 +35,7 @@ declare
  s supplier_core.suppliers%rowtype;
  w public.wallets%rowtype;
  v supplier_core.vouchers%rowtype;
- d uuid; oid uuid;
+ d uuid; v_order_id uuid;
 begin
  if u is null or p_key is null or length(p_key) not between 8 and 180 or p_package is null or p_wallet is null then raise exception 'invalid request'; end if;
  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(u::text||':vch:'||p_key,0));
@@ -58,9 +58,9 @@ begin
  values(u,w.id,'debit','completed',p.price,p.currency,'vch:'||p_key,pg_catalog.md5(p.id::text||':'||w.id::text||':'||p.price::text)) returning id into d;
  update supplier_core.vouchers set status='delivered' where id=v.id;
  insert into supplier_core.orders(buyer_id,request_key,package_id,voucher_id,wallet_id,debit_id,currency,price,supplier_amount)
- values(u,p_key,p.id,v.id,w.id,d,p.currency,p.price,p.supplier_amount) returning id into oid;
- insert into supplier_core.payables(order_id,supplier_id,currency,amount) values(oid,s.id,p.currency,p.supplier_amount);
- return oid;
-end $$;
+ values(u,p_key,p.id,v.id,w.id,d,p.currency,p.price,p.supplier_amount) returning id into v_order_id;
+ insert into supplier_core.payables(order_id,supplier_id,currency,amount) values(v_order_id,s.id,p.currency,p.supplier_amount);
+ return v_order_id;
+end; $;
 revoke all on function supplier_core.purchase(uuid,uuid,text) from public,anon,authenticated;
 rollback;
