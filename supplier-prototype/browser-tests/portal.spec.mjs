@@ -1,0 +1,2 @@
+import {test,expect} from '@playwright/test';
+test('supplier portal mobile registration simulation',async({page})=>{await page.goto('/');await page.locator('#registerDemo input').fill('مورد تجريبي');await page.locator('#registerDemo button').click();await expect(page.locator('#approvalState')).toContainText('انتظار');await page.locator('#approveDemo').click();await expect(page.locator('#approvalState')).toContainText('معتمد');});
