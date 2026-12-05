@@ -1,0 +1,6 @@
+// REVIEW ONLY: deterministic reference model, not database concurrency proof.
+import assert from 'node:assert/strict';
+function fixture(){let balance=500,stock=1;const orders=new Map();let debits=0,payables=0;let tail=Promise.resolve();return {buy(key,packageId='A',fail=false){const run=tail.then(()=>{if(orders.has(key)){const o=orders.get(key);if(o.packageId!==packageId)throw Error('conflict');return o}if(!stock||balance<500)throw Error('unavailable');if(fail)throw Error('injected');const o={id:orders.size+1,packageId};balance-=500;stock--;debits++;payables++;orders.set(key,o);return o});tail=run.catch(()=>{});return run},state(){return {balance,stock,debits,payables}}}}
+const a=fixture();const results=await Promise.allSettled([a.buy('first'),a.buy('second')]);assert.equal(results.filter(x=>x.status==='fulfilled').length,1);assert.deepEqual(a.state(),{balance:0,stock:0,debits:1,payables:1});
+const b=fixture();const [x,y]=await Promise.all([b.buy('same'),b.buy('same')]);assert.equal(x.id,y.id);assert.equal(b.state().debits,1);await assert.rejects(b.buy('same','B'));
+const c=fixture();await assert.rejects(c.buy('fail','A',true));assert.deepEqual(c.state(),{balance:500,stock:1,debits:0,payables:0});console.log('reference model assertions passed');

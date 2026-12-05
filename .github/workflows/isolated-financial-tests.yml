@@ -1,0 +1,64 @@
+name: Isolated financial tests
+on:
+  push:
+    branches: [feature/supplier-first-foundation]
+permissions:
+  contents: read
+jobs:
+  isolated:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: synthetic_ci_only
+          POSTGRES_DB: shomoukh_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d shomoukh_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test supplier-prototype/order-engine.reference.test.mjs server-review/security.test.mjs server-review/isolated-adapter.test.mjs supplier-prototype/portal.test.mjs
+      - run: bash tests/isolated/run.sh
+      - name: Install PostgreSQL driver
+        run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: server-review
+      - name: Audit server dependencies
+        run: npm audit --audit-level=high
+        working-directory: server-review
+      - uses: actions/upload-artifact@v4
+        with:
+          name: server-dependency-lock
+          path: server-review/package-lock.json
+          if-no-files-found: error
+
+      - name: PostgreSQL integration tests
+        run: node --test server-review/postgres.integration.test.mjs
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: supplier-prototype
+      - uses: actions/upload-artifact@v4
+        with:
+          name: supplier-dependency-lock
+          path: supplier-prototype/package-lock.json
+          if-no-files-found: error
+          retention-days: 7
+      - run: npm test
+        working-directory: supplier-prototype
+      - run: npx playwright install --with-deps chromium
+        working-directory: supplier-prototype
+      - run: npm run browser
+        working-directory: supplier-prototype
+      - name: Audit dependencies
+        if: always()
+        run: npm audit --audit-level=high
+        working-directory: supplier-prototype
