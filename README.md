@@ -44,3 +44,21 @@ Do not run this test against an existing or shared database without separate, ex
 This review branch restores migration files to the versions recorded in the database registry and documents historical drift and security recommendations. See [supabase/docs/migration-history-and-security-review.md](supabase/docs/migration-history-and-security-review.md).
 
 The browser wallet RPC SQL is kept under `supabase/review/` because its timestamp is not present in the migration registry; live wrapper functions do exist, so registry absence alone does not prove it was never applied. The security-hardening SQL is a draft only, remains isolated under `supabase/review/`, and must not be applied without separate review and explicit approval.
+
+## Supplier-first product direction (proposed, not deployed)
+Shomoukh Pay is a digital-services distribution marketplace, not a standalone remittance wallet. Hotspot operators are suppliers, not competitors. Existing financial primitives remain unchanged.
+
+### MVP supplier workflow
+1. Verify supplier identity and network ownership; admin approves membership.
+2. Register network and packages with explicit YER_OLD or YER_NEW currency, face value, supplier proceeds and selling price.
+3. Import voucher batches via CSV; validate format and deduplicate within the issuing network; keep voucher secrets inaccessible to other suppliers and buyers before purchase.
+4. Publish approved packages; atomically reserve one voucher and buyer funds using an idempotency key.
+5. Capture and assign voucher exactly once; retries return the same order. Release only undelivered reservations; disputed delivered codes require manual review.
+6. Record supplier payable, agent commission and platform margin separately; reconcile settlement against external payment evidence. No cross-currency netting.
+
+### Release gates
+- Review live schema and privileges read-only before proposing migrations.
+- Verify tenant isolation, concurrent purchases of last voucher, duplicate imports, retry after timeout, insufficient balance, currency mismatch, and settlement reconciliation in an approved isolated environment.
+- Restrict public deployment to explicitly allowlisted assets; removing a link does not remove direct access to test files.
+- Supplier pricing, settlement schedule, fees, and legal classification require owner approval and market validation.
+- No live database writes or migration replay are authorized by this document.
