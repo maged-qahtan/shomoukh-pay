@@ -61,6 +61,6 @@ begin
  values(u,p_key,p.id,v.id,w.id,d,p.currency,p.price,p.supplier_amount) returning id into v_order_id;
  insert into supplier_core.payables(order_id,supplier_id,currency,amount) values(v_order_id,s.id,p.currency,p.supplier_amount);
  return v_order_id;
-end; $;
+end; $$;
 revoke all on function supplier_core.purchase(uuid,uuid,text) from public,anon,authenticated;
 rollback;
