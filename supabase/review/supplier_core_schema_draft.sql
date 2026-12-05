@@ -1,4 +1,4 @@
--- REVIEW ONLY. Do not apply. Live schema access denied.
+-- REVIEW ONLY. Do not apply. Live metadata reviewed 2026-12-05; integration gates remain.
 begin;
 create schema supplier_core;
 revoke all on schema supplier_core from public, anon, authenticated;
@@ -21,8 +21,8 @@ create table supplier_core.packages (
  network_id uuid not null,
  currency text not null,
  name text not null check(length(trim(name)) between 1 and 120),
- price bigint not null check(price>0),
- supplier_amount bigint not null check(supplier_amount>0 and supplier_amount<=price),
+ price numeric(18,2) not null check(price>0),
+ supplier_amount numeric(18,2) not null check(supplier_amount>0 and supplier_amount<=price),
  published boolean not null default false,
  foreign key(network_id,currency) references supplier_core.networks(id,currency),
  unique(network_id,name), unique(id,network_id)
