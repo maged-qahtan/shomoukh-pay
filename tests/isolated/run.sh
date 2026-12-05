@@ -45,3 +45,16 @@ if p -c "select set_config('test.uid','$a',false); select supplier_core.request_
 p -c "select supplier_core.review_withdrawal('$wid',false)"
 p -c "select set_config('test.uid','$a',false); select supplier_core.request_withdrawal('$sid','YER_OLD',450,'withdraw-003')"
 echo 'withdrawal limit, retry and rejection assertions passed'
+
+p -f tests/isolated/gateway.sql
+p -Atc "set role supplier_gateway; select set_config('test.uid','$a',false); select count(*) from supplier_core.supplier_summary()" | tail -1 | grep -qx 1
+p -Atc "set role supplier_gateway; select set_config('test.uid','$b',false); select count(*) from supplier_core.supplier_summary()" | tail -1 | grep -qx 0
+if p -c "set role supplier_gateway; select * from supplier_core.vouchers"; then exit 1; fi
+if p -c "set role supplier_gateway; select supplier_core.review_supplier('$sid',true)"; then exit 1; fi
+# Concurrent replay of the already committed winning purchase.
+buy "$winner" "$wallet" "$key" >/tmp/replay1 & x=$!
+buy "$winner" "$wallet" "$key" >/tmp/replay2 & y=$!
+wait "$x"; wait "$y"
+[[ "$(tail -1 /tmp/replay1)" == "$id" && "$(tail -1 /tmp/replay2)" == "$id" ]]
+[[ "$(p -Atc 'select count(*) from supplier_core.orders')" == 1 ]]
+echo 'restricted gateway and concurrent replay assertions passed'
