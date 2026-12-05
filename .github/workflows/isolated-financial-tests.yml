@@ -30,3 +30,11 @@ jobs:
           node-version: '22'
       - run: node --test supplier-prototype/order-engine.reference.test.mjs server-review/security.test.mjs supplier-prototype/portal.test.mjs
       - run: bash tests/isolated/run.sh
+      - run: npm install --ignore-scripts --no-audit --no-fund
+        working-directory: supplier-prototype
+      - run: npm test
+        working-directory: supplier-prototype
+      - run: npx playwright install --with-deps chromium
+        working-directory: supplier-prototype
+      - run: npm run browser
+        working-directory: supplier-prototype
