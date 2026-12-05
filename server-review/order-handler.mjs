@@ -8,9 +8,9 @@ export function createHandler({verifySession,withBuyerDb,decryptVoucher,rateLimi
  try{
  if(req.method!=='POST')return reply(405,{error:'method'});
  const token=req.headers.get('authorization');if(!token?.startsWith('Bearer '))return reply(401,{error:'auth'});
- const user=await verifySession(token.slice(7));if(!user?.id||!uuid.test(user.id))return reply(401,{error:'auth'});
+ const user=await verifySession(token.slice(7));if(!user?.id||user.isAnonymous!==false||!uuid.test(user.id))return reply(401,{error:'auth'});
  if(!await rateLimit(user.id))return reply(429,{error:'rate'});
- const raw=await req.text();if(raw.length>4096)return reply(413,{error:'size'});
+ const reader=req.body?.getReader();if(!reader)return reply(400,{error:'invalid'});let size=0;const chunks=[];while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>4096){await reader.cancel();return reply(413,{error:'size'})}chunks.push(value)}const raw=new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(chunks));
  let x;try{x=JSON.parse(raw)}catch{return reply(400,{error:'invalid'})}
  if(!x||typeof x!=='object'||Array.isArray(x))return reply(400,{error:'invalid'});
  if(x.action==='purchase'&&uuid.test(x.packageId)&&uuid.test(x.walletId)&&typeof x.key==='string'&&/^[A-Za-z0-9_-]{8,180}$/.test(x.key)){
