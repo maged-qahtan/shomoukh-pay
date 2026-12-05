@@ -1,0 +1,15 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test portal.test.mjs workbook.test.mjs",
+    "browser": "playwright test"
+  },
+  "dependencies": {
+    "read-excel-file": "5.8.8"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.51.1",
+    "exceljs": "4.4.0"
+  }
+}
