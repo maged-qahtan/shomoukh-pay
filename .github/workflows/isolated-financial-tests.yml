@@ -28,7 +28,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test supplier-prototype/order-engine.reference.test.mjs server-review/security.test.mjs supplier-prototype/portal.test.mjs
+      - run: node --test supplier-prototype/order-engine.reference.test.mjs server-review/security.test.mjs server-review/isolated-adapter.test.mjs supplier-prototype/portal.test.mjs
       - run: bash tests/isolated/run.sh
       - run: if test -f package-lock.json; then npm ci --ignore-scripts --no-audit --no-fund; else npm install --ignore-scripts --no-audit --no-fund; fi
         working-directory: supplier-prototype
