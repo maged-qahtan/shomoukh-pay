@@ -58,3 +58,4 @@ wait "$x"; wait "$y"
 [[ "$(tail -1 /tmp/replay1)" == "$id" && "$(tail -1 /tmp/replay2)" == "$id" ]]
 [[ "$(p -Atc 'select count(*) from supplier_core.orders')" == 1 ]]
 echo 'restricted gateway and concurrent replay assertions passed'
+p -f tests/isolated/rollback.sql
