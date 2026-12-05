@@ -30,6 +30,11 @@ jobs:
           node-version: '22'
       - run: node --test supplier-prototype/order-engine.reference.test.mjs server-review/security.test.mjs server-review/isolated-adapter.test.mjs supplier-prototype/portal.test.mjs
       - run: bash tests/isolated/run.sh
+      - name: Install PostgreSQL driver
+        run: npm install --no-save --package-lock=false --ignore-scripts pg@8.16.3
+
+      - name: PostgreSQL integration tests
+        run: node --test server-review/postgres.integration.test.mjs
       - run: npm ci --ignore-scripts --no-audit --no-fund
         working-directory: supplier-prototype
       - uses: actions/upload-artifact@v4
