@@ -30,8 +30,14 @@ jobs:
           node-version: '22'
       - run: node --test supplier-prototype/order-engine.reference.test.mjs server-review/security.test.mjs supplier-prototype/portal.test.mjs
       - run: bash tests/isolated/run.sh
-      - run: npm install --ignore-scripts --no-audit --no-fund
+      - run: if test -f package-lock.json; then npm ci --ignore-scripts --no-audit --no-fund; else npm install --ignore-scripts --no-audit --no-fund; fi
         working-directory: supplier-prototype
+      - uses: actions/upload-artifact@v4
+        with:
+          name: supplier-dependency-lock
+          path: supplier-prototype/package-lock.json
+          if-no-files-found: error
+          retention-days: 7
       - run: npm test
         working-directory: supplier-prototype
       - run: npx playwright install --with-deps chromium
