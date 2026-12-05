@@ -4,7 +4,7 @@ export PGHOST=127.0.0.1 PGPORT=5432 PGUSER=postgres PGDATABASE=shomoukh_ci PGPAS
 p(){ psql -X -v ON_ERROR_STOP=1 "$@"; }
 [[ "$(p -Atc 'select current_database()')" == shomoukh_ci ]]
 p -f tests/isolated/bootstrap.sql
-for f in supplier_core_schema_draft.sql supplier_order_engine.draft.sql supplier_delivery.draft.sql; do
+for f in supplier_core_schema_draft.sql supplier_order_engine.draft.sql supplier_delivery.draft.sql supplier_management.draft.sql; do
  sed -E 's/^rollback;.*$/commit;/' "supabase/review/$f" | p
 done
 p -f tests/isolated/fixture.sql
@@ -30,3 +30,10 @@ id=$(p -Atc 'select id from supplier_core.orders')
 p -f supabase/review/supplier_order_assertions.draft.sql
 [[ "$(p -Atc "select has_function_privilege('authenticated','supplier_core.purchase(uuid,uuid,text)','EXECUTE')")" == f ]]
 echo 'isolated last-voucher, retry, ownership and ACL assertions passed'
+
+# Supplier isolation and duplicate fingerprint checks using synthetic owner.
+p -Atc "select set_config('test.uid','$a',false); select count(*) from supplier_core.supplier_summary()" | tail -1 | grep -qx 1
+p -Atc "select set_config('test.uid','$b',false); select count(*) from supplier_core.supplier_summary()" | tail -1 | grep -qx 0
+if p -c "select set_config('test.uid','$b',false); select supplier_core.manage_network('00000000-0000-4000-8000-000000000021','Forbidden','YER_OLD')"; then exit 1; fi
+p -Atc "select set_config('test.uid','$a',false); select supplier_core.import_voucher('$pkg',gen_random_uuid(),decode(repeat('ab',32),'hex'),decode('abcd','hex'))" | tail -1 | grep -qx f
+echo 'supplier isolation and duplicate import assertions passed'
