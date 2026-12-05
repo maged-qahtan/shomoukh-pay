@@ -31,7 +31,7 @@ jobs:
       - run: node --test supplier-prototype/order-engine.reference.test.mjs server-review/security.test.mjs server-review/isolated-adapter.test.mjs supplier-prototype/portal.test.mjs
       - run: bash tests/isolated/run.sh
       - name: Install PostgreSQL driver
-        run: npm install --ignore-scripts --no-audit --no-fund
+        run: npm ci --ignore-scripts --no-audit --no-fund
         working-directory: server-review
       - name: Audit server dependencies
         run: npm audit --audit-level=high
