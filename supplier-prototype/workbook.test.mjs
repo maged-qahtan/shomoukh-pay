@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import ExcelJS from 'exceljs';import {readSyntheticWorkbook} from './workbook.mjs';
+test('native XLSX fixture',async()=>{const w=new ExcelJS.Workbook();const s=w.addWorksheet('Codes');s.addRow(['code']);s.addRow(['TEST-001']);assert.deepEqual(await readSyntheticWorkbook(Buffer.from(await w.xlsx.writeBuffer())),['TEST-001']);s.addRow([123]);await assert.rejects(readSyntheticWorkbook(Buffer.from(await w.xlsx.writeBuffer())));});
