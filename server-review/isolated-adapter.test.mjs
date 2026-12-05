@@ -1,0 +1,5 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {createBuyerDb} from './isolated-adapter.mjs';
+const user={id:'00000000-0000-4000-8000-000000000001',isAnonymous:false};
+function fixture(){const calls=[];const c={async query(sql,args){calls.push([sql,args]);return {rows:[{value:'ok'}]}},release(b){calls.push(['release',b])}};return {calls,run:createBuyerDb({connect:async()=>c})}}
+test('identity bound to transaction and commit',async()=>{const {calls,run}=fixture();assert.equal(await run(user,db=>db.purchase('p','w','k')),'ok');assert.equal(calls[0][0],'BEGIN');assert.deepEqual(calls[1][1],[user.id]);assert.deepEqual(calls[2][1],['p','w','k']);assert.equal(calls[3][0],'COMMIT')});
+test('rollback and anonymous rejection',async()=>{const {calls,run}=fixture();await assert.rejects(run({...user,isAnonymous:true},()=>{}));assert.equal(calls.length,0);await assert.rejects(run(user,()=>{throw Error('injected')}));assert.equal(calls[2][0],'ROLLBACK');assert.deepEqual(calls[3],['release',false])});
